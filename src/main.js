@@ -1,7 +1,7 @@
 import './style.css';
 import { VALUES, DEFENCE, VERSIONS } from './content.js';
 import { STORIES, story } from './stories/index.js';
-import { TYPES, QS, ITEMS, WHY, PLACE } from './map.js';
+import { TYPES, QS, ITEMS, WHY, PLACE, FIRST, THEN } from './map.js';
 import { WORKS, KINDS, LEVELS, REFS } from './works.js';
 import * as S from './store.js';
 import { plan, legend } from './plan.js';
@@ -68,9 +68,10 @@ const pages = {
           <li><a class="press" href="#/journal/lesson"><b>הלקח שלי</b><span>דילמה מהעבודה, לאור הסיפור.</span></a></li>
         </ol>
         <p class="note">${lines([`**למה:** ${c.why}`, '**מה יוצא מזה:** יומן פרטי של ההכרעות שלי והנימוקים.'])}</p>
-        <a class="btn primary" href="${n ? nextHref() : to('story', 'background')}">${n === 0 ? 'להתחיל מהסיפור' : n === all ? afterHall()[1] : 'להמשיך בחדר'}</a>
+        <div class="acts"><a class="btn primary" href="${n ? nextHref() : to('story', 'background')}">${n === 0 ? 'להתחיל מהסיפור' : n === all ? afterHall()[1] : 'להמשיך בחדר'}</a>${learnBtn(c.id)}</div>
         <p class="tiny">${lines([`המקור: ${c.src}.`, 'זו אגדה, לא תיעוד היסטורי.'])}</p>
       </aside></div>`;
+    bindLearn();
   },
 
   story(tab = 'background') {
@@ -277,38 +278,42 @@ function jDevice() {
 const at = (t, q) => ITEMS.filter((x) => x.t === t && x.q === q);
 const mine = (t, q) => S.note(`map-${t}-${q}-n`).trim();
 const wish = (x) => S.note(`next-${x.id}`) === '1';
+const learned = (id) => S.note(`learned-${id}`) === '1';
+const learnBtn = (id) => `<button class="press learn" data-learn="${id}" aria-pressed="${learned(id)}">נלמד</button>`;
+const bindLearn = (after, r = view) => $$('[data-learn]', r).forEach((b) => b.addEventListener('click', () => { const id = b.dataset.learn; S.putNote(`learned-${id}`, learned(id) ? '' : '1'); $$(`[data-learn="${id}"]`).forEach((x) => x.setAttribute('aria-pressed', String(learned(id)))); after?.(); }));
 const cells = TYPES.flatMap((_, t) => QS.map((_, q) => ({ t, q, list: at(t, q) })));
 let pickd = null, filter = '', sortBy = -1;
 function mapPage(tab = 'places') {
-  const tabs = [['places', 'המפה'], ['why', 'למה דווקא אלה'], ['template', 'התבנית']];
+  const tabs = [['places', 'המפה'], ['path', 'סדר קריאה'], ['why', 'למה דווקא אלה'], ['template', 'התבנית']];
   if (!tabs.some((t) => t[0] === tab)) tab = 'places';
-  view.innerHTML = `<div class="page mappage"><nav class="stepper" aria-label="חלקי המפה">${tabs.map(([k, t], i) => `<a class="press" href="#/map/${k}"${k === tab ? ' aria-current="step"' : ''}><i class="num">${i + 1}</i>${t}</a>`).join('')}</nav>${{ places: mPlaces, why: mWhy, template: mTemplate }[tab]()}</div>`;
-  ({ places: bindPlaces, why: bindWish, template: bindTemplate }[tab])();
+  view.innerHTML = `<div class="page mappage"><nav class="stepper" aria-label="חלקי המפה">${tabs.map(([k, t], i) => `<a class="press" href="#/map/${k}"${k === tab ? ' aria-current="step"' : ''}><i class="num">${i + 1}</i>${t}</a>`).join('')}</nav>${{ places: mPlaces, path: mPath, why: mWhy, template: mTemplate }[tab]()}</div>`;
+  ({ places: bindPlaces, path: () => bindLearn(mTitle), why: bindWish, template: bindTemplate }[tab])();
 }
 function mPlaces() {
-  const open = ITEMS.filter((x) => x.open), homes = new Set(open.map((x) => `${x.t}-${x.q}`)).size, blank = cells.filter((c) => !c.list.length).length;
-  const F = [['open', 'אפשר להיכנס', open.length], ['known', 'מוכר, עוד לא נבנה', ITEMS.length - open.length], ['wish', 'הבא בתור שלי', ITEMS.filter(wish).length], ['blank', 'מקום ריק', blank]];
-  return `<h1>${open.length} סיפורים פתוחים, והם יושבים רק ב-${homes} מקומות מתוך ${cells.length}</h1>
+  const open = ITEMS.filter((x) => x.open), homes = new Set(open.map((x) => `${x.t}-${x.q}`)).size;
+  const F = [['open', 'אפשר להיכנס', open.length], ['known', 'מוכר, עוד לא נבנה', ITEMS.length - open.length], ['wish', 'הבא בתור שלי', ITEMS.filter(wish).length], ['learned', 'נלמד', ITEMS.filter((x) => learned(x.id)).length]];
+  return `<h1>בכל אחד מ-${cells.length} המקומות יש סיפור, וב-${homes} כבר אפשר להיכנס</h1>
   <div class="mapwrap"><section>
     <p class="legend filters" role="group" aria-label="סינון המפה">${F.map(([k, t, n]) => `<button class="press" data-f="${k}" aria-pressed="${filter === k}"><i class="m-${k}"></i>${t} <span class="num">${n}</span></button>`).join('')}</p>
     <div class="grid" id="grid" data-f="${filter}"><span class="corner">מה השאלה<br>ומי הגיבורים</span>${QS.map((x, q) => `<button class="press ax-q" data-q="${q}">${x.name}</button>`).join('')}
-    ${TYPES.map((x, t) => `<button class="press ax-t" data-t="${t}">${x.name}</button>${QS.map((qx, q) => { const L = at(t, q), m = mine(t, q); return `<div class="cell${L.length || m ? '' : ' blank'}"><small class="in">${qx.name}</small>${L.map((i) => `<button class="chip${i.open ? ' open' : ''}${wish(i) ? ' wish' : ''}" data-i="${i.id}">${esc(i.name)}</button>`).join('')}${L.length && !m ? '' : `<button class="chip add${m ? ' wish' : ''}" data-add="${t}-${q}">${m ? esc(m) : 'ריק'}</button>`}</div>`; }).join('')}`).join('')}</div>
+    ${TYPES.map((x, t) => `<button class="press ax-t" data-t="${t}">${x.name}</button>${QS.map((qx, q) => { const L = at(t, q), m = mine(t, q); return `<div class="cell" data-cell="${t}-${q}"><small class="in">${qx.name}</small>${L.map((i) => `<button class="chip${i.open ? ' open' : ''}${wish(i) ? ' wish' : ''}${learned(i.id) ? ' learned' : ''}" data-i="${i.id}">${esc(i.name)}</button>`).join('')}${m ? `<button class="chip add wish" data-add="${t}-${q}">${esc(m)}</button>` : ''}</div>`; }).join('')}`).join('')}</div>
   </section><aside class="side" id="info" aria-live="polite"></aside></div>`;
 }
 function info() {
   const k = pickd, box = $('#info'), gap = QS.filter((_, q) => !ITEMS.some((x) => x.open && x.q === q)).map((x) => x.name).join(', על ').replace(/, על ([^,]*)$/, ', ועל $1'); let h;
   const list = (L) => `<ul class="mini">${L.map((x) => `<li><button class="press" data-i="${x.id}"><b>${esc(x.name)}</b><small>${esc(x.tension)}</small></button></li>`).join('')}</ul>`;
-  if (!k) h = `<h2>איך קוראים את המפה</h2><p>${lines(['**שורה** היא סוג הסיפור: מי הגיבורים.', '**טור** הוא השאלה האנושית: מה כואב.', 'לחיצה על שם, על כותרת או על מקום ריק פותחת אותם כאן.'])}</p>
+  if (!k) h = `<h2>איך קוראים את המפה</h2><p>${lines(['**שורה** היא סוג הסיפור: מי הגיבורים.', '**טור** הוא השאלה האנושית: מה כואב.', 'לחיצה על שם, על כותרת פותחת אותם כאן.'])}</p>
     <p class="insight small-i"><mark>${esc(gap ? `אין עדיין סיפור פתוח על ${gap}.` : 'לכל שאלה יש כבר סיפור פתוח.')}</mark></p>
-    <a class="btn primary" href="${to('open', '', STORIES[0])}">להתחיל מקמצא ובר קמצא</a>
-    <p class="tiny">${lines(['מקום ריק: לא הוצב בו סיפור. אין פירושו שאין סיפור כזה.', 'המיון הוא הצעה שלנו. הנימוק בלשונית "למה דווקא אלה".'])}</p>`;
+    <a class="btn primary" href="#/map/path">לסדר הקריאה</a>
+    <p class="tiny">${lines(['בכל מקום יש סיפור אחד לפחות, כדוגמה. אפשר להוסיף סיפורים משלי.', 'המיון הוא הצעה שלנו. הנימוק בלשונית "למה דווקא אלה".'])}</p>`;
   else if (k.i) {
     const x = ITEMS.find((i) => i.id === k.i), w = wish(x);
     h = `<p class="tiny">${TYPES[x.t].name}, ${QS[x.q].name}</p><h2>${esc(x.name)}</h2><p>${esc(x.line)}</p><dl class="words"><div><dt>המתח</dt><dd>${esc(x.tension)}</dd></div><div><dt>המקור</dt><dd>${srcLink([x.src, x.u])}</dd></div></dl>
-    ${x.open ? `<a class="btn primary" href="${to('open', '', story(x.id))}">להיכנס לסיפור</a>` : `<button class="btn" data-wish="${x.id}" aria-pressed="${w}">${w ? 'מסומן כבא בתור. ביטול' : 'לסמן כבא בתור'}</button><p class="tiny">הסיפור עוד לא נבנה. הסימון נשמר ביומן.</p>`}`;
+    ${x.fit ? `<p class="tiny">${esc(x.fit)}</p>` : ''}<div class="acts">${learnBtn(x.id)}</div>
+    ${x.open ? `<a class="btn primary" href="${to('open', '', story(x.id))}">להיכנס לסיפור</a>` : `<button class="btn" data-wish="${x.id}" aria-pressed="${w}">${w ? 'מסומן כבא בתור. ביטול' : 'לסמן כבא בתור'}</button><p class="tiny">הסיפור עוד לא נבנה כאן. הקישור למקור פותח אותו בספריא.</p>`}<button class="btn" id="own">להוסיף כאן סיפור משלי</button>`;
   } else if (k.add) {
     const [t, q] = k.add;
-    h = `<h2>${mine(t, q) ? esc(mine(t, q)) : 'מקום ריק'}</h2><p>${lines([`**${TYPES[t].name}:** ${TYPES[t].what}`, `**${QS[q].name}:** ${QS[q].what}`])}</p>
+    h = `<h2>${mine(t, q) ? esc(mine(t, q)) : 'סיפור משלי'}</h2><p>${lines([`**${TYPES[t].name}:** ${TYPES[t].what}`, `**${QS[q].name}:** ${QS[q].what}`])}</p>
     <label for="mn">איזה סיפור שייך לכאן?</label><input id="mn" class="field" data-note="map-${t}-${q}-n" maxlength="80" value="${esc(S.note(`map-${t}-${q}-n`))}">
     <label for="mw">מה מול מה, ואיפה קראתי</label><textarea id="mw" class="field" rows="2" maxlength="600" data-note="map-${t}-${q}-w">${esc(S.note(`map-${t}-${q}-w`))}</textarea><p class="tiny">נשמר ביומן הפרטי, ומופיע במפה.</p>`;
   } else {
@@ -318,9 +323,11 @@ function info() {
   box.innerHTML = (k ? '<button class="press small shut">סגירה</button>' : '') + h; box.classList.toggle('up', !!k);
   $('.shut', box)?.addEventListener('click', () => { pickd = null; info(); });
   $$('[data-i]', box).forEach((b) => b.addEventListener('click', () => choose({ i: b.dataset.i })));
+  $('#own')?.addEventListener('click', () => { const x = ITEMS.find((i) => i.id === k.i); choose({ add: [x.t, x.q] }); $('#mn').focus(); });
+  bindLearn(redraw, box);
   $('[data-wish]', box)?.addEventListener('click', (ev) => { const id = ev.currentTarget.dataset.wish; S.putNote(`next-${id}`, S.note(`next-${id}`) === '1' ? '' : '1'); redraw(); $('[data-wish]')?.focus(); });
   $$('[data-note]', box).forEach((f) => f.addEventListener('input', () => S.putNote(f.dataset.note, f.value)));
-  $('#mn')?.addEventListener('change', () => { const b = $(`[data-add="${k.add.join('-')}"]`), m = mine(...k.add); if (b) { b.textContent = m || 'ריק'; b.classList.toggle('wish', !!m); b.parentElement.classList.toggle('blank', !m && !at(...k.add).length); } });
+  $('#mn')?.addEventListener('change', () => { const id = k.add.join('-'), m = mine(...k.add); let b = $(`[data-add="${id}"]`); if (!b && m) { b = document.createElement('button'); b.className = 'chip add wish'; b.dataset.add = id; $(`[data-cell="${id}"]`).append(b); } if (b) { if (m) b.textContent = m; else b.remove(); } });
   if ($('#mw')) attachVoice($('#mw'));
   $$('#grid button').forEach((b) => b.setAttribute('aria-pressed', String(!!k && ((k.i && b.dataset.i === k.i) || (k.add && b.dataset.add === k.add.join('-')) || (k.t != null && b.dataset.t === String(k.t)) || (k.q != null && b.dataset.q === String(k.q))))));
 }
@@ -335,6 +342,19 @@ function bindPlaces() {
   info();
 }
 const wishBtn = (x) => `<button class="press small" data-wish="${x.id}" aria-pressed="${wish(x)}">${wish(x) ? 'בתור' : 'לסמן'}</button>`;
+// סדר הקריאה: קודם הבנויים, אחר כך השאר במקור
+const byId = (id) => ITEMS.find((x) => x.id === id);
+function pathHead() {
+  const done = FIRST.filter(([id]) => learned(id)).length, next = FIRST.find(([id]) => !learned(id)), all = ITEMS.filter((x) => learned(x.id)).length;
+  return `<h1>${next ? (done ? `נלמדו ${done} מתוך ${FIRST.length}. הבא: ${byId(next[0]).name}` : `מתחילים מ${byId(next[0]).name}, ומסיימים בחוני`) : 'ששת הסיפורים נלמדו. ממשיכים במקור'}</h1><p class="lead">${lines(['הסדר הולך **מהקל למורכב**: אדם מול אדם, חברים, קבוצה, ובסוף הזמן.', `זו המלצה, לא חובה. בסך הכול נלמדו ${all} מתוך ${ITEMS.length} סיפורים במפה.`])}</p>${next ? `<a class="btn primary" href="${to('open', '', story(next[0]))}">להיכנס ל${byId(next[0]).name}</a>` : ''}`;
+}
+function mTitle() { $('#phead').innerHTML = pathHead(); $$('[data-stage]').forEach((d) => { const L = THEN[+d.dataset.stage][2]; d.textContent = `${L.filter(learned).length}/${L.length}`; }); }
+function mPath() {
+  return `<div id="phead" class="phead">${pathHead()}</div><div class="golden"><section class="main"><h2>קודם: שישה סיפורים שמוכנים כאן</h2>
+    <ol class="path">${FIRST.map(([id, why], i) => `<li><i class="num">${i + 1}</i><div><h3><a href="${to('open', '', story(id))}">${esc(byId(id).name)}</a></h3><p>${esc(why)}</p></div>${learnBtn(id)}</li>`).join('')}</ol></section>
+    <aside class="side"><h2>אחר כך: לקריאה במקור, לפי שאלה</h2><div class="stages">${THEN.map(([t, why, L], i) => `<details name="stage"><summary class="press"><i class="num">${i + 1}</i><span><b>${t}</b><small>${why}</small></span><span class="num" data-stage="${i}">${L.filter(learned).length}/${L.length}</span></summary><ol class="path mini-p">${L.map((id) => `<li><div><h3><a href="${esc(byId(id).u)}" target="_blank" rel="noopener">${esc(byId(id).name)}</a></h3><p class="tiny">${esc(byId(id).tension)}. ${esc(byId(id).src)}</p></div>${learnBtn(id)}</li>`).join('')}</ol></details>`).join('')}</div>
+    <p class="tiny">הסימון נשמר ביומן, ומופיע גם במפה.</p></aside></div>`;
+}
 const heads = (L) => L.map((t) => `<th scope="col"><button class="press small">${t}</button></th>`).join('');
 function sortable(t) { $$('thead button', t).forEach((b, i, all) => b.addEventListener('click', () => { const B = $('tbody', t); [...B.rows].sort((a, c) => a.cells[i].textContent.localeCompare(c.cells[i].textContent, 'he')).forEach((x) => B.append(x)); all.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); })); }
 function mWhy() {
@@ -350,7 +370,7 @@ function bindWish() { $$('.sortable').forEach(sortable); $$('[data-wish]').forEa
 const COLS = [['הסיפור', (x) => x.name], ['הסוג', (x) => TYPES[x.t].name], ['השאלה', (x) => QS[x.q].name], ['המתח', (x) => x.tension], ['מי מכריע', (x) => x.who], ['איך זה נגמר', (x) => x.end]];
 function mTemplate() {
   return `<h1>שלוש שאלות, וכל סיפור מוצא את מקומו</h1><div class="golden"><section class="main"><h2>אותן שש משבצות, לכל סיפור</h2><p class="tiny">לחיצה על כותרת ממיינת.</p><div class="scrollx"><table class="who dna"><thead><tr>${COLS.map((c, i) => `<th scope="col"><button class="press small" data-s="${i}" aria-pressed="${sortBy === i}">${c[0]}</button></th>`).join('')}</tr></thead><tbody id="dna"></tbody></table></div></section>
-    <aside class="side"><ol class="points">${PLACE.map(([h, t]) => `<li><h2>${h}</h2><p>${esc(t)}</p></li>`).join('')}</ol><a class="btn primary" href="#/map">למלא מקום במפה</a></aside></div>`;
+    <aside class="side"><ol class="points">${PLACE.map(([h, t]) => `<li><h2>${h}</h2><p>${esc(t)}</p></li>`).join('')}</ol><a class="btn primary" href="#/map">למפה, להוסיף סיפור</a></aside></div>`;
 }
 function bindTemplate() {
   const draw = () => { const L = ITEMS.filter((x) => x.open); if (sortBy >= 0) L.sort((a, b) => COLS[sortBy][1](a).localeCompare(COLS[sortBy][1](b), 'he')); $('#dna').innerHTML = L.map((x) => `<tr>${COLS.map((c, i) => (i ? `<td data-l="${c[0]}">${esc(c[1](x))}</td>` : `<th scope="row"><a href="${to('open', '', story(x.id))}">${esc(x.name)}</a></th>`)).join('')}</tr>`).join(''); };

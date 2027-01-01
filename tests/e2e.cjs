@@ -28,9 +28,10 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) fail++; };
     ok(await p.locator('.tab path[d=undefined]').count() === 0, 'אייקון לכל לשונית');
     ok(await p.locator('ai-menu .logo').isVisible(), 'כפתור הלוגו');
     await p.goto(url + '#/map'); await p.waitForSelector('#grid'); await see('map');
-    ok(await p.locator('.cell').count() === 36 && await p.locator('.chip.open').count() === 6, 'המפה: 36 מקומות, שישה סיפורים פתוחים');
+    ok(await p.locator('.cell').count() === 36 && await p.evaluate(() => [...document.querySelectorAll('.cell')].every((c) => c.querySelector('.chip[data-i]'))) && await p.locator('.chip.open').count() === 6, 'המפה: 36 מקומות, שישה סיפורים פתוחים');
     await p.click('.chip[data-i=boat]'); await p.click('[data-wish]'); ok(await p.locator('.chip.wish[data-i=boat]').count() === 1, 'סימון הבא בתור');
-    if (!desk) await p.click('.shut'); await p.click('[data-add="5-5"]'); await p.fill('#mn', 'סיפור שלי'); await p.locator('#mn').blur(); ok(await p.locator('[data-add="5-5"]').textContent() === 'סיפור שלי', 'מילוי מקום ריק'); await see('mapfill', false);
+    if (!desk) await p.click('.shut'); await p.click('.chip[data-i=feast]'); await p.click('[data-learn=feast]'); ok(await p.locator('.chip.learned[data-i=feast]').count() === 1, 'סימון נלמד במפה'); await p.click('#own'); await p.fill('#mn', 'סיפור שלי'); await p.locator('#mn').blur(); ok(await p.locator('[data-add="5-5"]').textContent() === 'סיפור שלי', 'הוספת סיפור משלי'); await see('mapfill', false);
+    await p.goto(url + '#/map/path'); await see('path', false); await p.click('.path [data-learn=hillel]'); ok((await p.locator('#phead h1').textContent()).includes('הבא: קמצא'), 'הצעד הבא מתקדם'); await p.click('.stages summary >> nth=5'); ok(await p.locator('.stages li').count() === 41, 'כל השאר בסדר הקריאה'); await see('path2', false);
     await p.goto(url + '#/map/why'); await see('why', false); await p.goto(url + '#/map/template'); await see('template', false); await p.click('[data-s="3"]');
     for (const id of ['hillel', 'ugly', 'achnai', 'yohanan', 'honi']) {
       await p.goto(`${url}#/open/${id}`); await see(`${id}-open`); ok(await p.locator('.tab').count() === 7, `${id}: סרגל קבוע`);
