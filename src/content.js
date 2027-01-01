@@ -3,6 +3,7 @@
 export const VALUES = {
   kavod: 'כבוד האדם', ahrayut: 'אחריות', shalom: 'שלום', klal: 'נאמנות לכלל',
   zehirut: 'זהירות', gvulot: 'גבולות', tzedek: 'צדק',
+  emet: 'אמת', haverut: 'חברות', savlanut: 'סבלנות',
 };
 
 const BLAU = ['הרב יצחק בלאו, The Placement of a Blemish, תורת הר עציון, 2014', 'https://etzion.org.il/en/placement-blemish-and-placement-aggada'];
@@ -20,7 +21,7 @@ export const STATIONS = [
       { t: 'לומר למוזמן שאולי נפלה טעות, ושיחליט אם לבוא', v: 'kavod', cost: 'מבוכה קטנה, בארבע עיניים.' },
     ],
     voices: [
-      { kind: 'reading', who: 'המהרש"א', t: 'קמצא ובר קמצא הם **אב ובנו**. הבן חשב שהמארח, ידיד אביו, מבקש להשלים איתו.', src: ['מובא בוויקיפדיה, לא נבדק בלשון המהרש"א', 'https://en.wikipedia.org/wiki/Kamsa_and_Bar_Kamsa'] },
+      { kind: 'reading', who: 'המהרש"א', t: 'אפשר שקמצא ובר קמצא הם **אב ובנו**. הבן חשב שהמארח, ידיד אביו, מבקש להשלים איתו.', q: 'ודאי מבקש גם אהבתו לעשות שלום עמו', src: ['מהרש"א, חידושי אגדות, גיטין נ"ה ע"ב', 'https://www.sefaria.org/Chidushei_Agadot_on_Gittin.55b'] },
       { kind: 'mine', who: 'קריאה של האפליקציה', t: 'אם כך, הטעות נראתה לבר קמצא כמו **הזמנה לשלום**. הגירוש שיבוא כואב כפליים.' },
     ],
   },
@@ -125,6 +126,6 @@ export const SOURCES = [
     ['שאול ליברמן, תוספתא כפשוטה', SHEET, 'מקור משני: מובא בדף מקורות.'],
     ['Jeffrey L. Rubenstein, Talmudic Stories, 1999', SHEET, 'מקור משני: מובא בדף מקורות.'],
     ['המהר"ץ חיות', 'https://www.yeshiva.org.il/wiki/index.php/רבי_זכריה_בן_אבקולס', 'מקור משני: מובא בתמצות בוויקישיבה.'],
-    ['המהרש"א', 'https://en.wikipedia.org/wiki/Kamsa_and_Bar_Kamsa', 'מקור משני: מובא בוויקיפדיה.'],
+    ['מהרש"א, חידושי אגדות, גיטין נ"ה ע"ב', 'https://www.sefaria.org/Chidushei_Agadot_on_Gittin.55b', 'נבדק במקור. הוא מציע זאת כאפשרות.'],
   ]],
 ];
