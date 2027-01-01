@@ -27,6 +27,20 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) fail++; };
     await p.goto(url); await p.waitForSelector('app-cover'); await p.waitForTimeout(600); await see('cover');
     ok(await p.locator('.tab path[d=undefined]').count() === 0, 'אייקון לכל לשונית');
     ok(await p.locator('ai-menu .logo').isVisible(), 'כפתור הלוגו');
+    await p.goto(url + '#/map'); await p.waitForSelector('#grid'); await see('map');
+    ok(await p.locator('.cell').count() === 36 && await p.locator('.chip.open').count() === 6, 'המפה: 36 מקומות, שישה סיפורים פתוחים');
+    await p.click('.chip[data-i=boat]'); await p.click('[data-wish]'); ok(await p.locator('.chip.wish[data-i=boat]').count() === 1, 'סימון הבא בתור');
+    if (!desk) await p.click('.shut'); await p.click('[data-add="5-5"]'); await p.fill('#mn', 'סיפור שלי'); await p.locator('#mn').blur(); ok(await p.locator('[data-add="5-5"]').textContent() === 'סיפור שלי', 'מילוי מקום ריק'); await see('mapfill', false);
+    await p.goto(url + '#/map/why'); await see('why', false); await p.goto(url + '#/map/template'); await see('template', false); await p.click('[data-s="3"]');
+    for (const id of ['hillel', 'ugly', 'achnai', 'yohanan', 'honi']) {
+      await p.goto(`${url}#/open/${id}`); await see(`${id}-open`); ok(await p.locator('.tab').count() === 6, `${id}: הלשוניות של הסיפור`);
+      await p.click('.side .btn.primary'); await p.waitForSelector('.axis'); await see(`${id}-bg`, false); await p.click('.side .btn.primary'); await p.waitForSelector('.tale');
+      ok(await p.locator('.tale .src').count() === await p.locator('.tale article').count(), `${id}: מקור לכל חלק`); await see(`${id}-full`, false);
+      await p.click('.main .btn.primary'); await p.waitForSelector('.insight'); await see(`${id}-meaning`, false); await p.click('.main .btn.primary');
+      for (let n = 1; n <= 4; n++) { await p.waitForSelector(`.stepper [aria-current]:has-text("${n}")`); if (id === 'hillel') { await p.click('[data-c="1"]'); await p.click('#keep'); } await see(`${id}-s${n}`, false); if (n < 4) await p.click('#next'); }
+      await p.goto(`${url}#/sources/${id}`); await see(`${id}-sources`, false);
+    }
+    await p.goto(url + '#/journal'); ok((await p.locator('.log li').count()) === 4, 'הלל ביומן'); await p.click('[data-del]');
     await p.goto(url + '#/open'); await see('open'); await p.click('.btn.primary');
     ok(p.url().endsWith('#/story/background'), 'הכפתור הראשון מוביל לסיפור, לא להתלבטות'); await see('background', false); await p.click('.side .btn.primary');
     await p.waitForSelector('.tale'); ok(await p.locator('.tale article').count() === 7, 'הסיפור המלא: שבעה חלקים'); ok(await p.locator('.tale .src').count() === 7, 'ולכל חלק המקור'); await see('full', false); await p.click('.btn.primary');

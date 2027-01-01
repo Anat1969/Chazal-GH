@@ -63,12 +63,13 @@ export async function useCode(c) {
   return '';
 }
 
-// סבבים: כל מעבר על הסיפור הוא סבב נפרד
-export const rounds = () => [...new Set(Object.values(data.entries).filter((e) => !e.del).map((e) => e.r))].sort((a, b) => a - b);
-let fresh = null;
-export const round = () => fresh ?? rounds().at(-1) ?? (fresh = Date.now());
-export const newRound = () => { fresh = Date.now(); };
-export const entry = (s, r = round()) => { const e = data.entries[`${r}-${s}`]; return e && !e.del ? e : null; };
-export const save = (s, patch) => putEntry(`${round()}-${s}`, { r: round(), s, ...patch });
+// סבבים: כל מעבר על סיפור הוא סבב נפרד. מפתח תחנה: מספר בקמצא ובר קמצא, ו"סיפור-מספר" בשאר.
+export const storyOf = (s) => (/^[a-z]+-/.exec(String(s)) ? String(s).split('-')[0] : 'kamtza');
+export const rounds = (sid) => [...new Set(Object.values(data.entries).filter((e) => !e.del && storyOf(e.s) === sid).map((e) => e.r))].sort((a, b) => a - b);
+const fresh = {};
+export const round = (sid) => fresh[sid] ?? rounds(sid).at(-1) ?? (fresh[sid] = Date.now());
+export const newRound = (sid) => { fresh[sid] = Date.now(); };
+export const entry = (s, r = round(storyOf(s))) => { const e = data.entries[`${r}-${s}`]; return e && !e.del ? e : null; };
+export const save = (s, patch) => { const r = round(storyOf(s)); putEntry(`${r}-${s}`, { r, s, ...patch }); };
 window.addEventListener('online', sync);
 window.addEventListener('pagehide', () => { if (ls.get('chazal.dirty') === '1') fetch(URL_ + 'chazal_save', { method: 'POST', keepalive: true, headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_key: code, p_data: data }) }).catch(() => {}); });
