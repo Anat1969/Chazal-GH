@@ -26,16 +26,16 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) fail++; };
     };
     await p.goto(url); await p.waitForSelector('app-cover'); await p.waitForTimeout(600); await see('cover');
     ok(await p.locator('ai-menu .logo').isVisible(), 'כפתור הלוגו');
-    await p.goto(url + '#/defence'); ok(await p.getByText('נפתח אחרי').isVisible(), 'הסנגוריה סגורה לפני הסוף');
     await p.goto(url + '#/open'); await see('open'); await p.click('.btn.primary');
-    await p.goto(url + '#/hall/4'); ok(await p.locator('[aria-current=step]').innerText().then((t) => t.includes('1')), 'אי אפשר לדלג לתחנה 4');
+    ok(p.url().endsWith('#/story/background'), 'הכפתור הראשון מוביל לסיפור, לא להתלבטות'); await see('background', false); await p.click('.side .btn.primary');
+    await p.waitForSelector('.tale'); ok(await p.locator('.tale article').count() === 7, 'הסיפור המלא: שבעה חלקים'); ok(await p.locator('.tale .src').count() === 7, 'ולכל חלק המקור'); await see('full', false); await p.click('.btn.primary');
+    await p.waitForSelector('.insight'); await see('meaning', false); await p.click('.main .btn.primary');
     for (let n = 1; n <= 5; n++) {
-      await p.waitForSelector('#why'); ok(await p.locator('#reveal').isDisabled(), `תחנה ${n}: בלי הכרעה ונימוק אין גילוי`);
-      if (out) await see(`s${n}a`);
-      await p.click(`[data-c="${n % 3}"]`); await p.fill('#why', 'כי ברגע הזה עוד אפשר לשנות, והמחיר קטן.'); await p.click('#reveal');
-      await p.waitForSelector('.stop'); await see(`s${n}b`);
-      if (n === 3) await p.click('[data-c2="1"]');
-      await p.click('.side .btn.primary');
+      await p.waitForSelector(`.stepper [aria-current]:has-text("${n}")`);
+      ok(await p.evaluate(() => ['.he', '.src'].every((q) => document.querySelector('.col ' + q).compareDocumentPosition(document.querySelector('.ask')) & 4)), `תחנה ${n}: הסיפור והמקור לפני השאלה`);
+      await p.click(`[data-c="${n % 3}"]`); await p.fill('#why', 'כי ברגע הזה עוד אפשר לשנות, והמחיר קטן.'); await p.click('#keep');
+      await p.waitForSelector('.stop'); if (n === 3) await p.click('[data-c="1"]');
+      await see(`s${n}`, false); await p.click('#next');
     }
     await see('defence', false); await p.fill('#n-verdict', 'לא אשם'); await p.goto(url + '#/versions'); await see('versions');
     await p.goto(url + '#/journal'); ok((await p.locator('.log li').count()) === 5, 'חמש הכרעות ביומן'); ok(await p.locator('.turned').count() === 1, 'שינוי דעה נרשם'); await see('journal', false);

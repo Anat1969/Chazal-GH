@@ -1,5 +1,6 @@
 import './style.css';
 import { STATIONS, VALUES, DEFENCE, VERSIONS, SOURCES } from './content.js';
+import { PARTS, BACKGROUND, MEANING } from './story.js';
 import * as S from './store.js';
 import { plan, legend } from './plan.js';
 import { attachVoice } from './voice.js';
@@ -10,7 +11,6 @@ const view = $('#view');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const lines = (a) => a.map((t) => `<span class="ln">${rich(t)}</span>`).join('');
-const MIN = 10;
 
 // רכיבים משותפים מאפליקציית האם, עם עותק מקומי כגיבוי
 const shared = (n) => new Promise((ok) => {
@@ -19,9 +19,15 @@ const shared = (n) => new Promise((ok) => {
 });
 shared('ai-menu'); shared('cover');
 
-const TABS = [['open', 'פתיחה'], ['hall', 'החדר'], ['defence', 'הסנגוריה'], ['versions', 'שתי גרסאות'], ['journal', 'היומן'], ['sources', 'מקורות']];
-const revealedCount = () => { let n = 0; while (n < 5 && S.entry(n + 1)?.rev) n++; return n; };
-const nextHref = () => { const n = revealedCount(); return n === 5 ? '#/defence' : `#/hall/${n + 1}`; };
+const ICON = { // אייקון קו לכל לשונית
+  open: 'M4 20V5h10v15M14 8l6-2v16l-6-2M11 12v2', story: 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14', hall: 'M4 4h16v16H4zM4 12h6M14 12h6M12 4v4M12 16v4',
+  defence: 'M12 4v16M6 20h12M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', versions: 'M4 5h6v14H4zM14 5h6v14h-6z', journal: 'M6 3h13v18H6zM9 3v18M12 8h4M12 12h4', sources: 'M4 20h16M6 20V9M10 20V9M14 20V9M18 20V9M3 9l9-6 9 6z',
+};
+const icon = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+const TABS = [['open', 'פתיחה'], ['story', 'הסיפור'], ['hall', 'החדר'], ['defence', 'הסנגוריה'], ['versions', 'שתי גרסאות'], ['journal', 'היומן'], ['sources', 'מקורות']];
+const isDone = (n) => !!S.entry(n)?.rev;
+const doneCount = () => STATIONS.filter((x) => isDone(x.id)).length;
+const nextHref = () => { const x = STATIONS.find((t) => !isDone(t.id)); return x ? `#/hall/${x.id}` : '#/defence'; };
 const srcLink = ([t, u]) => `<a class="srcl" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
 const KIND = { fact: 'לשון המקור', reading: 'פרשנות', mine: 'פרשנות שלנו' };
 
@@ -35,81 +41,73 @@ const pages = {
   },
 
   open() {
-    const n = revealedCount();
+    const n = doneCount();
     view.innerHTML = `<div class="page golden">
       <section class="main">
-        <h1>הסיפור נעצר, וההכרעה עוברת אליך</h1>
-        <p class="lead">${lines(['קוראים סיפור מהסוף: כבר יודעים מי טעה.', 'כאן קוראים אותו **מתוך הרגע**, כשעוד לא ידוע מה יקרה.'])}</p>
-        <div class="fig">${plan({ at: 1, revealed: 0 })}</div>
+        <h1>עלבון אחד בסעודה, ועיר שלמה נחרבה</h1>
+        <p class="lead">${lines(['בירושלים, לפני כמעט אלפיים שנה, אדם הוזמן לסעודה בטעות.', 'המארח גירש אותו לעיני כולם, והחכמים שישבו שם **שתקו**.', 'הנעלב הלשין לקיסר, והתלמוד תולה בזה את **חורבן ירושלים**.'])}</p>
+        <div class="fig">${plan({ all: true })}</div>${legend}
       </section>
       <aside class="side">
+        <h2>קודם מכירים את הסיפור, ואז נכנסים אליו</h2>
         <ol class="steps">
-          <li><b>לקרוא</b><span>תחנה אחת, מקור והסבר.</span></li>
-          <li><b>להכריע</b><span>שלוש דרכים, ולכל אחת מחיר.</span></li>
-          <li><b>לנמק</b><span>משפט אחד, בכתיבה או בהקלטה.</span></li>
-          <li><b>לגלות</b><span>מה קרה, ומה אומרים הפרשנים.</span></li>
+          <li><a class="press" href="#/story/background"><b>הסיפור</b><span>הרקע, הדמויות, הסיפור המלא והמקור.</span></a></li>
+          <li><a class="press" href="#/hall/1"><b>החדר</b><span>חמישה רגעים שבהם אפשר היה לעצור. מה הייתי עושה?</span></a></li>
+          <li><a class="press" href="#/defence"><b>מבט שני</b><span>האם האשם באמת אשם, ומה מספר מקור אחר.</span></a></li>
+          <li><a class="press" href="#/journal/lesson"><b>הלקח שלי</b><span>דילמה מהעבודה, לאור הסיפור.</span></a></li>
         </ol>
-        <p class="note">${lines(['אין תשובה נכונה, ואין ציון.', 'ההכרעות נאספות ב**יומן** פרטי, שמראה אילו ערכים חוזרים ומתי השתנתה דעה.'])}</p>
-        <a class="btn primary" href="${nextHref()}">${n === 0 ? 'לתחנה הראשונה' : n === 5 ? 'לסנגוריה' : `להמשיך בתחנה ${n + 1}`}</a>
-        <p class="tiny">${lines(['הסיפור: תלמוד בבלי, גיטין נ"ה ע"ב עד נ"ו ע"א.', 'זו אגדה, לא תיעוד היסטורי.'])}</p>
+        <p class="note">${lines(['**למה:** הרבה אנשים ראו, ואיש לא עצר. זה קורה גם היום.', '**מה יוצא מזה:** יומן פרטי של ההכרעות שלי והנימוקים.'])}</p>
+        <a class="btn primary" href="${n ? nextHref() : '#/story/background'}">${n === 0 ? 'להתחיל מהסיפור' : n === 5 ? 'לסנגוריה' : 'להמשיך בחדר'}</a>
+        <p class="tiny">${lines(['המקור: תלמוד בבלי, גיטין נ"ה ע"ב עד נ"ו ע"א.', 'זו אגדה, לא תיעוד היסטורי.'])}</p>
       </aside></div>`;
   },
 
+  story(tab = 'background') {
+    const tabs = [['background', 'הרקע והדמויות'], ['full', 'הסיפור והמקור'], ['meaning', 'למה סיפרו אותו']];
+    if (!tabs.some((t) => t[0] === tab)) tab = 'background';
+    const at = tabs.findIndex((t) => t[0] === tab);
+    view.innerHTML = `<div class="page storypage"><nav class="stepper" aria-label="חלקי הסיפור">${tabs.map(([k, t], i) => `<a class="press${i < at ? ' past' : ''}" href="#/story/${k}"${k === tab ? ' aria-current="step"' : ''}><i class="num">${i + 1}</i>${t}</a>`).join('')}</nav>${{ background: sBackground, full: sFull, meaning: sMeaning }[tab]()}</div>`;
+    if (tab === 'full') followStory();
+  },
+
   hall(arg) {
-    const done = revealedCount();
-    const n = Math.min(Math.max(1, +arg || Math.min(done + 1, 5)), Math.min(done + 1, 5));
+    const n = Math.min(Math.max(1, Math.trunc(+arg) || 1), 5);
     if (String(n) !== arg) history.replaceState(null, '', `#/hall/${n}`);
-    const st = STATIONS[n - 1], e = S.entry(n) || {}, rev = !!e.rev;
-    const fin = e.c2 ?? e.c;
+    const st = STATIONS[n - 1], part = PARTS[n], prev = PARTS[n - 1];
     view.innerHTML = `<div class="page hall">
-      <nav class="stepper" aria-label="תחנות">${STATIONS.map((x) => {
-        const open = x.id <= done + 1;
-        return open ? `<a class="press" href="#/hall/${x.id}"${x.id === n ? ' aria-current="step"' : ''}><i class="num">${x.id}</i>${esc(x.name)}</a>` : `<span class="locked" title="נפתחת אחרי ההכרעה בתחנה הקודמת"><i class="num">${x.id}</i></span>`;
-      }).join('')}</nav>
-      <div class="golden">
-      <section class="main">
-        <div class="fig">${plan({ at: n, revealed: rev ? n : n - 1 })}</div>${legend}
-        <div class="story">
-          <div><h2>${rev ? 'מה קרה' : esc(st.name)}</h2><p>${lines(rev ? st.after : st.scene)}</p></div>
-          <p class="src" lang="arc">${esc(rev ? st.afterSrc : st.src)}</p>
-        </div>
-      </section>
-      <aside class="side">${rev ? `
-        <p class="stop"><small>יכול לעצור</small>${esc(st.who)}</p>
-        <div class="mine"><h3>ההכרעה שלי</h3><p><b>${esc(st.options[e.c].t)}</b></p><p class="why">${esc(e.why)}</p></div>
-        <div class="rethink"><h3 id="re">ועכשיו, כשידוע מה קרה?</h3>
-          <div class="re" role="group" aria-labelledby="re">${st.options.map((o, i) => `<button class="press opt2" data-c2="${i}" aria-pressed="${fin === i}">${esc(o.t)}</button>`).join('')}</div></div>
-        <ul class="voices">${st.voices.map(voice).join('')}</ul>
-        <a class="btn primary" href="${n === 5 ? '#/defence' : `#/hall/${n + 1}`}">${n === 5 ? 'לסנגוריה' : 'לתחנה הבאה'}</a>` : `
-        <h2 class="ask">${esc(st.ask)}</h2>
-        <div class="opts" role="group" aria-label="אפשרויות">${st.options.map((o, i) => `<button class="press opt" data-c="${i}" aria-pressed="${e.c === i}"><b>${esc(o.t)}</b><small>המחיר: ${esc(o.cost)}</small></button>`).join('')}</div>
-        <label for="why">ולמה?</label>
-        <textarea id="why" class="field" rows="3" maxlength="1500" placeholder="משפט אחד מספיק">${esc(e.why)}</textarea>
-        <button class="btn primary" id="reveal">לגלות מה קרה</button><p class="hint" id="hint" role="status"></p>`}
-      </aside></div></div>`;
-    const why = $('#why');
-    if (why) {
-      const state = () => {
-        const c = S.entry(n)?.c, ok = c != null && why.value.trim().length >= MIN;
-        $('#reveal').disabled = !ok;
-        $('#hint').textContent = ok ? '' : c == null ? 'קודם בוחרים דרך.' : 'חסר נימוק: לפחות כמה מילים.';
-      };
-      $$('[data-c]').forEach((b) => b.addEventListener('click', () => {
-        S.save(n, { c: +b.dataset.c, why: why.value });
-        $$('[data-c]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); state();
-      }));
-      why.addEventListener('input', () => { S.save(n, { why: why.value }); state(); });
-      $('#reveal').addEventListener('click', () => { S.save(n, { why: why.value.trim(), rev: true }); render(); });
-      state();
-    }
-    $$('[data-c2]').forEach((b) => b.addEventListener('click', () => {
-      S.save(n, { c2: +b.dataset.c2 });
-      $$('[data-c2]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    }));
+      <nav class="stepper" aria-label="תחנות">${STATIONS.map((x) => `<a class="press${isDone(x.id) && x.id !== n ? ' past' : ''}" href="#/hall/${x.id}"${x.id === n ? ' aria-current="step"' : ''}><i class="num">${x.id}</i>${esc(x.name)}</a>`).join('')}</nav>
+      <h1>${esc(st.moment)}</h1>
+      <p class="sofar"><b>${n === 1 ? 'איפה אנחנו:' : 'עד עכשיו:'}</b> ${esc(n === 1 ? 'ירושלים, לפני החורבן. אדם מכין סעודה בביתו.' : `${prev.title}.`)} <a href="#/story/full">לסיפור המלא</a></p>
+      <div class="three">
+      <section class="col"><h2><i class="num">1</i>מה קרה</h2>
+        <p class="he">${lines(part.he)}</p>
+        <p class="src" lang="arc">${esc(part.src)}</p><p class="tiny">לשון התלמוד, ${esc(part.by)}</p></section>
+      <section class="col"><h2><i class="num">2</i>איך מבינים את זה</h2>
+        <div class="fig">${plan({ at: n, revealed: n })}</div>${legend}
+        <ul class="voices">${st.voices.map(voice).join('')}</ul></section>
+      <section class="col act"><h2><i class="num">3</i>מה הייתי עושה</h2>
+        <p class="ask">${esc(st.ask)}</p>
+        <div class="opts" role="group" aria-label="אפשרויות">${st.options.map((o, i) => `<button class="press opt" data-c="${i}"><b>${esc(o.t)}</b><small>המחיר: ${esc(o.cost)}</small></button>`).join('')}</div>
+        <label for="why">ולמה? <small>רשות</small></label>
+        <textarea id="why" class="field" rows="2" maxlength="1500" placeholder="משפט אחד מספיק">${esc(S.entry(n)?.why)}</textarea>
+        <div id="after" role="status"></div>
+        <a class="btn" id="next" href="${n === 5 ? '#/defence' : `#/hall/${n + 1}`}">${n === 5 ? 'לסנגוריה' : `לתחנה הבאה: ${esc(STATIONS[n].name)}`}</a>
+      </section></div></div>`;
+    const paint = () => {
+      const e = S.entry(n) || {}, fin = e.c2 ?? e.c, turned = e.c2 != null && e.c2 !== e.c;
+      $$('[data-c]').forEach((b) => b.setAttribute('aria-pressed', String(fin === +b.dataset.c)));
+      $('#next').classList.toggle('primary', !!e.rev);
+      $('#after').innerHTML = e.c == null ? '<p class="hint">בוחרים דרך אחת. אין תשובה נכונה.</p>'
+        : !e.rev ? '<button class="btn primary" id="keep">זו ההכרעה שלי</button>'
+          : `<p class="kept">${turned ? `הדעה השתנתה. קודם בחרתי: ${esc(st.options[e.c].t)}.` : 'נשמר ביומן. לחיצה על דרך אחרת תירשם כשינוי דעה.'}</p><p class="stop"><small>לפי הסיפור, יכול היה לעצור:</small>${esc(st.who)}</p>`;
+      $('#keep')?.addEventListener('click', () => { S.save(n, { why: $('#why').value.trim(), rev: true }); paint(); $('#next').focus({ preventScroll: true }); });
+    };
+    $$('[data-c]').forEach((b) => b.addEventListener('click', () => { S.save(n, S.entry(n)?.rev ? { c2: +b.dataset.c } : { c: +b.dataset.c }); paint(); }));
+    $('#why').addEventListener('input', (ev) => S.save(n, { why: ev.target.value }));
+    paint();
   },
 
   defence() {
-    if (gate()) return;
     const d = DEFENCE;
     view.innerHTML = `<div class="page golden">
       <section class="main"><h1>${d.title}</h1><p class="lead">${lines([d.lead])}</p>
@@ -122,7 +120,6 @@ const pages = {
   },
 
   versions() {
-    if (gate()) return;
     const v = VERSIONS;
     view.innerHTML = `<div class="page"><h1>${v.title}</h1><p class="lead">${lines([v.lead])}</p>
       <table class="vs"><thead><tr><th scope="col"><span class="sr">השאלה</span></th><th scope="col">תלמוד בבלי, גיטין</th><th scope="col">איכה רבה</th></tr></thead>
@@ -160,11 +157,45 @@ const pages = {
   },
 };
 
-function gate() {
-  const n = revealedCount();
-  if (n === 5) return false;
-  view.innerHTML = `<div class="page empty"><h1>הדף הזה נפתח אחרי התחנה החמישית</h1><p class="lead">${lines(['הוא חושף את הסוף ואת דעות הפרשנים.', `נשארו ${5 - n === 1 ? 'תחנה אחת' : `${5 - n} תחנות`}.`])}</p><a class="btn primary" href="${nextHref()}">${n ? `להמשיך בתחנה ${n + 1}` : 'לתחנה הראשונה'}</a></div>`;
-  return true;
+// תחילת הדף: סדר הלמידה הוא מכירים, קוראים, מבינים
+function sBackground() {
+  const B = BACKGROUND, X = (y) => 960 - ((y - 40) / 540) * 920;
+  return `<h1>${B.title}</h1><p class="lead">${lines(B.lead)}</p><div class="golden">
+    <section class="main"><h2>מי בסיפור, ומה כל אחד רוצה</h2>
+      <table class="who"><thead><tr><th scope="col">הדמות</th><th scope="col">מי זה</th><th scope="col">מה הוא רוצה</th></tr></thead><tbody>${B.people.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>
+      <h2>המספר כבר ידע את הסוף</h2>
+      <svg class="axis" viewBox="0 0 1000 150" role="img" aria-label="ציר זמן: ${B.years.map((y) => `${y[1]} ${y[2]}`).join(', ')}"><path class="ax" d="M20 62 H980"/><path class="war" d="M${X(66)} 62 H${X(70)}"/>${B.years.map((y, i) => `<g class="y${i}"><circle cx="${X(y[0])}" cy="62" r="8"/></g>`).join('')}
+        <g class="t"><text x="${X(68)}" y="34">66 עד 70</text><text x="${X(68)}" y="100">המרד ברומאים</text><text x="${X(68)}" y="126">וחורבן המקדש</text><text x="${X(250)}" y="34">המאה ה-3</text><text x="${X(250)}" y="100">רבי יוחנן, שבשמו</text><text x="${X(250)}" y="126">נמסר הסיפור</text><text x="${X(550)}" y="34">המאה ה-6</text><text x="${X(550)}" y="100">התלמוד הבבלי</text><text x="${X(550)}" y="126">נחתם</text></g></svg>
+    </section>
+    <aside class="side"><h2>חמש מילים שכדאי להכיר</h2><dl class="words">${B.words.map((w) => `<div><dt>${esc(w[0])}</dt><dd>${esc(w[1])}</dd></div>`).join('')}</dl>
+      <a class="btn primary" href="#/story/full">לסיפור ולמקור</a>
+      <p class="tiny">${B.sources.map(srcLink).join('<br>')}</p></aside></div>`;
+}
+function sFull() {
+  return `<h1>הסיפור המלא, והמקור לצידו</h1><p class="lead">${lines(['בכל שורה: הסבר בעברית של היום, ולידו לשון התלמוד.', 'התוכנית מתקדמת יחד עם הקריאה.'])}</p><div class="golden">
+    <section class="main tale">${PARTS.map((p) => `<article data-part="${p.id}"><h2>${p.id >= 1 && p.id <= 5 ? `<i class="num">${p.id}</i>` : ''}${esc(p.title)}</h2><p class="he">${lines(p.he)}</p><div><p class="src" lang="arc">${esc(p.src)}</p><p class="tiny">${esc(p.by)}</p></div></article>`).join('')}
+      <a class="btn primary" href="#/story/meaning">למה סיפרו אותו</a></section>
+    <aside class="side follow"><div class="fig" id="map"></div><p class="now" id="now"></p>${legend}
+      <p class="tiny">${lines(['**עובדה:** לשון התלמוד. **פרשנות:** הכותרות והחלוקה לחלקים.'])}<br>${srcLink(['ספריא, גיטין נ"ה ע"ב', 'https://www.sefaria.org/Gittin.55b'])}</p></aside></div>`;
+}
+function followStory() {
+  let cur = -1;
+  const show = (k) => { if (k === cur) return; cur = k; $('#map').innerHTML = plan({ at: k > 5 ? 0 : k, revealed: Math.min(k, 5) }); $('#now').textContent = PARTS[k].name; $$('.tale article').forEach((x) => x.classList.toggle('on', +x.dataset.part === k)); };
+  const pick = () => {
+    if (!$('.tale')) { window.removeEventListener('scroll', pick); return; }
+    const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 8;
+    const line = innerHeight * 0.45; let k = 0;
+    $$('.tale article').forEach((x) => { if (x.getBoundingClientRect().top < line) k = +x.dataset.part; });
+    show(end ? 6 : scrollY < 10 ? 0 : k);
+  };
+  window.addEventListener('scroll', pick, { passive: true }); show(0);
+}
+function sMeaning() {
+  const M = MEANING;
+  return `<h1>${M.title}</h1><p class="lead">${lines(M.lead)}</p><div class="golden">
+    <section class="main"><table class="who"><thead><tr><th scope="col">מה נחרב</th><th scope="col">במה זה התחיל</th><th scope="col">מה נאמר לקיסר</th></tr></thead><tbody>${M.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>
+      <p class="insight"><mark>${rich(M.ask)}</mark></p><a class="btn primary" href="#/hall/1">להיכנס לחדר</a></section>
+    <aside class="side"><h2>אגדה, ומה שמאחוריה</h2><ul class="voices">${M.cards.map(voice).join('')}</ul></aside></div>`;
 }
 
 function stats() {
@@ -181,7 +212,7 @@ function stats() {
 
 function jChoices() {
   const { rows, total, turned } = stats();
-  if (!total) return `<div class="empty"><h1>היומן מחכה להכרעה הראשונה</h1><p class="lead">${lines(['כל הכרעה ונימוק נשמרים כאן לבד.'])}</p><a class="btn primary" href="${nextHref()}">לחדר</a></div>`;
+  if (!total) return `<div class="empty"><h1>היומן מחכה להכרעה הראשונה</h1><p class="lead">${lines(['כל הכרעה בחדר, והנימוק שלה, נשמרים כאן.'])}</p><a class="btn primary" href="${nextHref()}">לחדר</a></div>`;
   const top = rows.filter((r) => r.c === rows[0].c);
   const title = rows[0].c < 2 ? 'עדיין אין ערך שחוזר' : top.length === 1 ? `הערך שחזר הכי הרבה: ${VALUES[top[0].v]}` : `חוזרים במידה שווה: ${top.map((t) => VALUES[t.v]).join(', ')}`;
   const max = Math.max(...rows.map((r) => r.o));
@@ -191,12 +222,12 @@ function jChoices() {
     <section class="main">${rs.map((r, i) => `<div class="round"><h2>${rs.length > 1 ? `סבב ${rs.length - i}, ` : ''}${new Date(r).toLocaleDateString('he-IL')} <button class="press small" data-del="${r}">מחיקה</button></h2><ol class="log">${STATIONS.map((st) => {
       const e = S.entry(st.id, r); if (!e?.rev) return '';
       const t = e.c2 != null && e.c2 !== e.c;
-      return `<li><h3>${esc(st.name)}</h3><div><p><b>${esc(st.options[e.c].t)}</b> <small>${VALUES[st.options[e.c].v]}</small></p><p class="why">${esc(e.why)}</p>${t ? `<p class="turned">ואחרי הגילוי: ${esc(st.options[e.c2].t)} <small>${VALUES[st.options[e.c2].v]}</small></p>` : ''}</div></li>`;
+      return `<li><h3>${esc(st.name)}</h3><div><p><b>${esc(st.options[e.c].t)}</b> <small>${VALUES[st.options[e.c].v]}</small></p>${e.why ? `<p class="why">${esc(e.why)}</p>` : ''}${t ? `<p class="turned">ואחר כך: ${esc(st.options[e.c2].t)} <small>${VALUES[st.options[e.c2].v]}</small></p>` : ''}</div></li>`;
     }).join('')}</ol></div>`).join('')}</section>
     <aside class="side"><h2>במה בחרתי, מתוך מה שהוצע</h2>
       <dl class="bars">${rows.map((r) => `<div><dt>${VALUES[r.v]}</dt><dd><i class="off" style="width:${(r.o / max) * 100}%"><i class="on" style="width:${(r.c / r.o) * 100}%"></i></i><span class="num">${r.c}/${r.o}</span></dd></div>`).join('')}</dl>
-      <p class="tiny">${lines(['הפס הבהיר: כמה פעמים הערך הוצע.', 'הכהה: כמה פעמים נבחר, לפני הגילוי.'])}</p>
-      <div class="acts"><button class="btn" id="again">לעבור שוב על הסיפור</button><button class="btn" id="print">הדפסת היומן</button>${revealedCount() === 5 ? '<a class="btn" href="./kamtza-a4.pdf" target="_blank" rel="noopener">דף סיכום A4</a>' : ''}</div></aside></div>`;
+      <p class="tiny">${lines(['הפס הבהיר: כמה פעמים הערך הוצע.', 'הכהה: כמה פעמים נבחר, בהכרעה הראשונה.'])}</p>
+      <div class="acts"><button class="btn" id="again">לעבור שוב על הסיפור</button><button class="btn" id="print">הדפסת היומן</button><a class="btn" href="./kamtza-a4.pdf" target="_blank" rel="noopener">דף סיכום A4</a></div></aside></div>`;
 }
 
 const field = (k, l, rows = 2) => `<label for="n-${k}">${l}</label><textarea id="n-${k}" data-note="${k}" class="field" rows="${rows}" maxlength="3000">${esc(S.note(k))}</textarea>`;
@@ -216,7 +247,7 @@ function render() {
   const [, p = '', arg] = location.hash.split('/');
   const name = p === '' ? 'cover' : pages[p] && p !== 'cover' ? p : 'open';
   document.body.dataset.page = name;
-  $('#tabs').innerHTML = TABS.map(([k, t]) => `<a class="tab" href="#/${k}"${k === name ? ' aria-current="page"' : ''}>${t}</a>`).join('');
+  $('#tabs').innerHTML = TABS.map(([k, t]) => `<a class="tab" href="#/${k}"${k === name ? ' aria-current="page"' : ''} title="${t}">${icon(k)}<span>${t}</span></a>`).join('');
   $('#tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   pages[name](arg);
   const foot = document.createElement('p'); foot.className = 'ver'; foot.textContent = `גרסה ${__SHA__}`; view.append(foot);
