@@ -43,14 +43,24 @@ label{font-weight:600}.hint{font-size:14px;color:var(--mute);min-height:1.5em}
 .art{display:grid;place-items:center;background:#fff;padding:3%}
 .fig{background:#fff}.legend{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;color:var(--mid)}.legend span{display:flex;gap:7px;align-items:center}.legend i{display:block}.k-bar{width:13px;height:13px;border-radius:50%;background:var(--red)}.k-gate{width:6px;height:16px;background:var(--green)}.k-role{width:13px;height:13px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-shadow:0 0 0 4px var(--mark)}
 /* פתיחה */
-.steps{counter-reset:s;display:grid}.steps li{counter-increment:s;display:grid;grid-template-columns:34px 76px 1fr;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line)}.steps li:before{content:counter(s);font:400 20px Chivo,sans-serif;color:var(--mute)}.steps b{font:500 20px var(--head)}
+.steps{counter-reset:s;display:grid;gap:8px}.steps a{counter-increment:s;display:grid;grid-template-columns:28px 92px 1fr;align-items:baseline;padding:10px 14px}.steps a:before{content:counter(s);font:400 19px Chivo,sans-serif;color:var(--mute)}.steps b{font:500 18px var(--head)}.steps span{color:var(--mid);font-size:15px;line-height:1.35}
 .note{color:var(--mid)}
 /* החדר */
 .stepper{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}.stepper>*{padding:6px 16px;display:flex;gap:9px;align-items:center;justify-content:center;min-width:112px}.stepper .locked{color:var(--mute);background:#fafaf8}
-.hall .fig{height:min(42vh,430px)}.story{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;border-top:1px solid var(--line);padding-top:12px}.story h2{margin-bottom:4px}.story .src{color:var(--mid)}
-.ask{font-weight:400;font-size:26px}.opts,.re{display:grid;gap:8px}.opt{display:grid;gap:1px;text-align:right;padding:10px 14px}.opt2{text-align:right;padding:5px 12px;font-size:15px}
+.hall .fig{height:min(24vh,230px)}
+.ask{font:400 21px/1.3 var(--head)}.opts,.re{display:grid;gap:8px}.opt{display:grid;gap:1px;text-align:right;padding:10px 14px}.opt2{text-align:right;padding:5px 12px;font-size:15px}
 .stop{color:var(--green);font:500 21px/1.25 var(--head)}.stop small{display:block;font-family:var(--body)}
 .mine .why,.log .why{color:var(--mid);overflow-wrap:anywhere;white-space:pre-line}.mine h3,.rethink h3{font-size:15px;color:var(--mute);margin-bottom:3px}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;flex:none}.tab{gap:7px}
+.press.past{background:#fafaf8;color:var(--mute)}
+.stepper .press .num,.col h2 .num,.tale h2 .num{color:inherit;opacity:.75}
+.three{display:grid;grid-template-columns:1.25fr 1fr 1.1fr;gap:clamp(20px,2.4vw,44px);align-items:start;margin-top:12px}.col{display:grid;gap:9px;align-content:start}.col>h2,.tale h2{display:flex;gap:10px;align-items:baseline}.col>h2{font-size:18px;border-bottom:1px solid var(--line);padding-bottom:5px}
+.hall h1{font-size:clamp(26px,2.4vw,36px)}.sofar{color:var(--mid);margin-top:4px}.sofar b{color:var(--ink)}
+.he .ln+.ln{margin-top:3px}.kept{font-size:15px;color:var(--mid);margin-bottom:6px}
+.who{width:100%;border-collapse:collapse}.who th,.who td{text-align:right;padding:7px 0 7px 16px;border-bottom:1px solid var(--line);vertical-align:top}.who thead th{font-size:14px;font-weight:400;color:var(--mute)}.who tbody th{font-weight:600}
+.words{display:grid;gap:9px}.words dt{font-weight:600}.words dd{color:var(--mid);line-height:1.4}
+.axis{width:100%;display:block}.axis .ax{stroke:#a9a9a3;stroke-width:2}.axis .war{stroke:var(--red);stroke-width:10}.axis circle{fill:var(--ink)}.axis .y0 circle,.axis .y1 circle{fill:var(--red)}.axis text{font:400 19px var(--body);fill:var(--ink);text-anchor:middle;direction:rtl}
+.tale article{display:grid;grid-template-columns:1.1fr 1fr;gap:6px 30px;padding:12px 14px 16px;border-top:1px solid var(--line);transition:background .25s}.tale article.on{background:var(--chalk)}.tale h2{grid-column:1/-1}.follow{position:sticky;top:calc(var(--topbar-h) + 16px)}.now{font:500 23px var(--head)}
 .voices{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:10px}.voice-item{font-size:16px;line-height:1.4}.voice-item q{font-size:17px}
 /* סנגוריה וגרסאות */
 .points{counter-reset:p;display:grid;gap:18px;margin-top:10px}.points li{counter-increment:p;display:grid;gap:4px;padding-inline-start:52px;position:relative}.points li:before{content:counter(p);position:absolute;inset-inline-start:0;top:-7px;font:300 40px Chivo,sans-serif;color:var(--green)}.points q{font-size:22px}
@@ -61,13 +71,13 @@ label{font-weight:600}.hint{font-size:14px;color:var(--mute);min-height:1.5em}
 .bars{display:grid;gap:9px}.bars div{display:grid;grid-template-columns:104px 1fr;align-items:center}.bars dd{display:grid;grid-template-columns:1fr 40px;gap:10px;align-items:center}.bars i{display:block;height:15px}.off{background:#dcdcd7}.on{background:var(--ink)}.bars .num{direction:ltr}
 .acts{display:flex;flex-wrap:wrap;gap:10px}.undo{margin-bottom:12px}.undo .press{padding:3px 14px}#codeform{display:grid;gap:10px}
 .empty{padding-top:12vh;max-width:640px}.empty .btn{display:inline-block;margin-top:22px}.srclist{display:grid}.srclist li{display:grid;gap:1px;padding:10px 0;border-bottom:1px solid var(--line)}.srclist .srcl{font-size:17px;color:var(--ink)}.srclist span{font-size:15px;color:var(--mute)}body[data-page=sources] .golden{margin:18px 0}body[data-page=sources] .golden{grid-template-columns:1fr 1fr}
-@media (min-height:860px) and (min-width:861px){.hall .fig{height:min(50vh,560px)}}
-@media (max-height:800px) and (min-width:861px){body{font-size:16px;line-height:1.42}.hall .fig{height:34vh}.page{padding-top:12px}.stepper{margin-bottom:10px}.main,.side{gap:8px}.opt{padding:7px 12px}.src,q.src{font-size:16px}}
+@media (max-height:800px) and (min-width:861px){body{font-size:16px;line-height:1.42}.hall .fig{height:20vh}.page{padding-top:12px}.stepper{margin-bottom:10px}.main,.side{gap:8px}.opt{padding:7px 12px}.src,q.src{font-size:16px}}
 @media (max-width:1100px) and (min-width:861px){#saved{display:none}}
 @media (max-width:860px){
 .topbar{grid-template-columns:auto 1fr auto;height:auto;padding-top:6px;gap:0 12px}.tabs{grid-column:1/-1;grid-row:2;height:42px}.tab{padding:0 11px}#saved{text-align:left;justify-self:end}
-.golden,body[data-page=sources] .golden,.story{grid-template-columns:minmax(0,1fr)}.golden>.side{order:0}.hall .fig{height:auto}.story{gap:10px}.lbl text{font-size:32px}
+.golden,body[data-page=sources] .golden,.three,.tale article{grid-template-columns:minmax(0,1fr)}.golden>.side{order:0}.hall .fig{height:auto}.tale article{padding-inline:0}.tale article.on{background:none}.follow{position:static;order:-1!important}.follow .fig,.follow .now{display:none}.tab span{display:none}.tab[aria-current] span{display:inline}.axis text{font-size:25px}.lbl text{font-size:32px}
 .stepper>*{min-width:0;padding:6px 11px}.hall .stepper{gap:5px}.hall .stepper>*{padding:6px 7px;font-size:15px;gap:5px}.log li{grid-template-columns:1fr;gap:2px}.row{flex-direction:column;align-items:start}
-.vs thead{display:none}.vs,.vs tbody,.vs tr,.vs td,.vs th{display:block;width:auto!important;border:0;padding:2px 0}.vs tr{border-bottom:1px solid var(--line);padding:10px 0}.vs td:before{display:block;font-size:13px;color:var(--mute)}.vs td:nth-child(2):before{content:"בבלי"}.vs td:nth-child(3):before{content:"איכה רבה"}.vs .key td{font-size:18px}.steps li{grid-template-columns:30px 70px 1fr}}
+.vs thead{display:none}.vs,.vs tbody,.vs tr,.vs td,.vs th{display:block;width:auto!important;border:0;padding:2px 0}.vs tr{border-bottom:1px solid var(--line);padding:10px 0}.vs td:before{display:block;font-size:13px;color:var(--mute)}.vs td:nth-child(2):before{content:"בבלי"}.vs td:nth-child(3):before{content:"איכה רבה"}.vs .key td{font-size:18px}.steps a{grid-template-columns:24px 82px 1fr}}
 @media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 @media print{.topbar,.stepper,.acts,.ver,.small,.voice{display:none!important}.golden{display:block}#view{padding:0}.side{margin-top:20px}}
+.lead+.golden{margin-top:20px}.hall .lbl text,.follow .lbl text{font-size:32px}
