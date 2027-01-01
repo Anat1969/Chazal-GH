@@ -1,6 +1,7 @@
 import './style.css';
 import { STATIONS, VALUES, DEFENCE, VERSIONS, SOURCES } from './content.js';
 import { PARTS, BACKGROUND, MEANING } from './story.js';
+import { WORKS, KINDS, LEVELS, REFS } from './works.js';
 import * as S from './store.js';
 import { plan, legend } from './plan.js';
 import { attachVoice } from './voice.js';
@@ -21,10 +22,10 @@ shared('ai-menu'); shared('cover');
 
 const ICON = { // אייקון קו לכל לשונית
   open: 'M4 20V5h10v15M14 8l6-2v16l-6-2M11 12v2', story: 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14', hall: 'M4 4h16v16H4zM4 12h6M14 12h6M12 4v4M12 16v4',
-  defence: 'M12 4v16M6 20h12M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', versions: 'M4 5h6v14H4zM14 5h6v14h-6z', journal: 'M6 3h13v18H6zM9 3v18M12 8h4M12 12h4', sources: 'M4 20h16M6 20V9M10 20V9M14 20V9M18 20V9M3 9l9-6 9 6z',
+  defence: 'M12 4v16M6 20h12M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', versions: 'M4 5h6v14H4zM14 5h6v14h-6z', works: 'M4 4h9v9H4zM16 4h4v9h-4zM4 16h4v4H4zM11 16h9v4h-9z', journal: 'M6 3h13v18H6zM9 3v18M12 8h4M12 12h4', sources: 'M4 20h16M6 20V9M10 20V9M14 20V9M18 20V9M3 9l9-6 9 6z',
 };
 const icon = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
-const TABS = [['open', 'פתיחה'], ['story', 'הסיפור'], ['hall', 'החדר'], ['defence', 'הסנגוריה'], ['versions', 'שתי גרסאות'], ['journal', 'היומן'], ['sources', 'מקורות']];
+const TABS = [['open', 'פתיחה'], ['story', 'הסיפור'], ['hall', 'החדר'], ['defence', 'הסנגוריה'], ['versions', 'שתי גרסאות'], ['works', 'יצירות'], ['journal', 'היומן'], ['sources', 'מקורות']];
 const isDone = (n) => !!S.entry(n)?.rev;
 const doneCount = () => STATIONS.filter((x) => isDone(x.id)).length;
 const nextHref = () => { const x = STATIONS.find((t) => !isDone(t.id)); return x ? `#/hall/${x.id}` : '#/defence'; };
@@ -128,6 +129,13 @@ const pages = {
       <div class="row"><a class="btn primary" href="#/journal/lesson">ללקח שלי</a><p class="tiny">${esc(v.note)}</p></div></div>`;
   },
 
+  works(id) {
+    const i = WORKS.findIndex((w) => w.id === id);
+    if (i >= 0) { sheet(i); return; }
+    view.innerHTML = `<div class="page"><div class="headrow"><h1>סיפור אחד, ארבע דרכי חשיבה</h1><a class="btn primary" href="./works/all.pdf" download="kamtza-all.pdf">הורדת הכול, 12 דפי A4</a></div><p class="lead">${lines(['הכתבה **מספרת**, המאמר **מכריע**, המסה **שואלת**, והיצירה **ממציאה**.', 'המאמרים, המסות והיצירות נולדו משאלה שתוצר קודם השאיר פתוחה.'])}</p>
+      <div class="kinds">${Object.entries(KINDS).map(([k, d]) => `<section><h2>${d[0]}</h2><p class="tiny">${d[1]}. ${d[3]}.</p>${WORKS.map((w, j) => w.kind !== k ? '' : `<a class="press work" href="#/works/${w.id}"><span class="num">${nn(j)}</span><b>${esc(w.title)}</b><small>${esc(w.lead)}</small></a>`).join('')}</section>`).join('')}</div></div>`;
+  },
+
   journal(tab = 'choices') {
     const tabs = [['choices', 'ההכרעות'], ['lesson', 'הלקח והדילמה'], ['device', 'מכשיר נוסף']];
     if (!tabs.some((t) => t[0] === tab)) tab = 'choices';
@@ -198,6 +206,19 @@ function sMeaning() {
     <aside class="side"><h2>אגדה, ומה שמאחוריה</h2><ul class="voices">${M.cards.map(voice).join('')}</ul></aside></div>`;
 }
 
+const nn = (i) => String(i + 1).padStart(2, '0');
+function sheet(i) {
+  const w = WORKS[i], k = KINDS[w.kind], from = WORKS.findIndex((x) => x.id === w.from), kids = WORKS.filter((x) => x.from === w.id);
+  const words = w.blocks.flatMap((b) => b[2]).join(' ').split(/\s+/).length, refs = [...new Set(w.blocks.flatMap((b) => b[3] || []))];
+  const go = (x, t) => `<a class="press" href="#/works/${x.id}">${t}: ${esc(x.title)}</a>`;
+  view.innerHTML = `<div class="page workpage"><nav class="stepper" aria-label="ניווט בין התוצרים"><a class="press" href="#/works">כל היצירות</a>${i ? `<a class="press" href="#/works/${WORKS[i - 1].id}">הקודם</a>` : ''}${WORKS[i + 1] ? `<a class="press" href="#/works/${WORKS[i + 1].id}">הבא</a>` : ''}<a class="btn primary" href="./works/${nn(i)}.pdf" download="kamtza-${nn(i)}.pdf">הורדה כ-PDF</a></nav>
+    <article class="sheet kind-${w.kind}"><header><p class="genre"><b>${k[0]}</b><span>${w.form || k[1]}</span><span>${k[3]}</span><span>${words < 200 ? 'דקת קריאה' : 'כשתי דקות קריאה'}</span>${from >= 0 ? `<span>התפתח מ: ${esc(WORKS[from].title)}</span>` : ''}<span class="num">${nn(i)}/${WORKS.length}</span></p>
+      <h1>${esc(w.title)}</h1><p class="lead">${esc(w.lead)}</p>${w.sure ? `<p class="sure"><b>עד כמה זה בטוח: ${w.sure[0]}</b><i aria-hidden="true">${[1, 2, 3, 4].map((x) => `<u${x <= w.sure[1] ? ' class="on"' : ''}></u>`).join('')}</i></p>` : ''}</header>
+      <div class="body">${w.blocks.map(([l, h, t, , c]) => `<section class="lv-${l} ${c || ''}"><h2>${esc(h)} <small>${LEVELS[l]}</small></h2><p>${lines(t)}</p></section>`).join('')}</div>
+      <p class="insight"><mark>${rich(w.insight)}</mark></p><p class="openq"><small>השאלה שנשארת פתוחה</small>${esc(w.question)}</p>
+      <footer>מקורות: ${refs.map((r) => srcLink(REFS[r])).join(' , ').replaceAll(' , ', ', ')}</footer></article>
+    <div class="row kin">${from >= 0 ? go(WORKS[from], `נולד מתוך ${KINDS[WORKS[from].kind][0]}`) : ''}${kids.map((x) => go(x, `הוליד ${KINDS[x.kind][0]}`)).join('')}</div></div>`;
+}
 function stats() {
   const chosen = {}, offered = {}; let total = 0, turned = 0;
   for (const r of S.rounds()) for (const st of STATIONS) {
