@@ -26,11 +26,13 @@ const ICON = { // אייקון קו לכל לשונית
   defence: 'M12 4v16M6 20h12M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', versions: 'M4 5h6v14H4zM14 5h6v14h-6z', works: 'M4 4h9v9H4zM16 4h4v9h-4zM4 16h4v4H4zM11 16h9v4h-9z', journal: 'M6 3h13v18H6zM9 3v18M12 8h4M12 12h4', sources: 'M4 20h16M6 20V9M10 20V9M14 20V9M18 20V9M3 9l9-6 9 6z',
 };
 const icon = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
-const TABS = [['map', 'המפה'], ['open', 'פתיחה'], ['story', 'הסיפור'], ['hall', 'החדר'], ['defence', 'הסנגוריה'], ['versions', 'שתי גרסאות'], ['works', 'יצירות'], ['journal', 'היומן'], ['sources', 'מקורות']];
+const TABS = [['map', 'המפה'], ['open', 'פתיחה'], ['story', 'הסיפור'], ['hall', 'החדר'], ['works', 'יצירות'], ['journal', 'היומן'], ['sources', 'מקורות']];
 // הסיפור שבו נמצאים. הכתובת קובעת: #/hall/2/hillel. בלי שם, זה קמצא ובר קמצא.
 let cur = STORIES[0];
 const IN_STORY = ['open', 'story', 'hall', 'defence', 'versions', 'sources'], ONLY_KAMTZA = ['defence', 'versions'];
 const to = (page, arg = '', st = cur) => `#/${page}${st === STORIES[0] ? (arg ? `/${arg}` : '') : `/${arg ? `${arg}/` : ''}${st.id}`}`;
+const STORY_TABS = [['background', 'הרקע והדמויות'], ['full', 'הסיפור והמקור'], ['meaning', 'למה סיפרו אותו'], ['defence', 'הסנגוריה'], ['versions', 'שתי גרסאות']];
+const storyNav = (tab) => { const i = STORY_TABS.findIndex((t) => t[0] === tab); return `<nav class="stepper" aria-label="חלקי הסיפור">${STORY_TABS.slice(0, cur.extra ? 5 : 3).map(([k, t], j) => `<a class="press${j < i ? ' past' : ''}" href="${ONLY_KAMTZA.includes(k) ? `#/${k}` : to('story', k)}"${j === i ? ' aria-current="step"' : ''}><i class="num">${j + 1}</i>${t}</a>`).join('')}</nav>`; };
 const isDone = (x) => !!S.entry(x.key)?.rev;
 const doneCount = () => cur.stations.filter(isDone).length;
 const afterHall = () => (cur.extra ? ['#/defence', 'לסנגוריה'] : ['#/journal', 'ליומן']);
@@ -72,10 +74,8 @@ const pages = {
   },
 
   story(tab = 'background') {
-    const tabs = [['background', 'הרקע והדמויות'], ['full', 'הסיפור והמקור'], ['meaning', 'למה סיפרו אותו']];
-    if (!tabs.some((t) => t[0] === tab)) tab = 'background';
-    const at = tabs.findIndex((t) => t[0] === tab);
-    view.innerHTML = `<div class="page storypage"><nav class="stepper" aria-label="חלקי הסיפור">${tabs.map(([k, t], i) => `<a class="press${i < at ? ' past' : ''}" href="${to('story', k)}"${k === tab ? ' aria-current="step"' : ''}><i class="num">${i + 1}</i>${t}</a>`).join('')}</nav>${{ background: sBackground, full: sFull, meaning: sMeaning }[tab]()}</div>`;
+    if (!STORY_TABS.slice(0, 3).some((t) => t[0] === tab)) tab = 'background';
+    view.innerHTML = `<div class="page storypage">${storyNav(tab)}${{ background: sBackground, full: sFull, meaning: sMeaning }[tab]()}</div>`;
     if (tab === 'full') followStory();
   },
 
@@ -118,19 +118,19 @@ const pages = {
 
   defence() {
     const d = DEFENCE;
-    view.innerHTML = `<div class="page golden">
+    view.innerHTML = `<div class="page">${storyNav('defence')}<div class="golden">
       <section class="main"><h1>${d.title}</h1><p class="lead">${lines([d.lead])}</p>
         <ol class="points">${d.points.map((p) => `<li><h2>${esc(p.h)}</h2><p>${rich(p.t)}</p>${p.q ? `<q class="src">${esc(p.q)}</q>` : ''}<p class="tiny">${p.href ? srcLink([p.by, p.href]) : esc(p.by)}</p></li>`).join('')}</ol></section>
       <aside class="side"><h2>והקולות שמנגד</h2>
         <ul class="voices">${d.against.map((v) => voice({ ...v, kind: 'reading' })).join('')}</ul>
         <label for="n-verdict">הפסק שלי: אשם, או לא?</label>
         <textarea id="n-verdict" data-note="verdict" class="field" rows="2" maxlength="1500">${esc(S.note('verdict'))}</textarea>
-        <a class="btn primary" href="#/versions">לשתי הגרסאות</a></aside></div>`;
+        <a class="btn primary" href="#/versions">לשתי הגרסאות</a></aside></div></div>`;
   },
 
   versions() {
     const v = VERSIONS;
-    view.innerHTML = `<div class="page"><h1>${v.title}</h1><p class="lead">${lines([v.lead])}</p>
+    view.innerHTML = `<div class="page">${storyNav('versions')}<h1>${v.title}</h1><p class="lead">${lines([v.lead])}</p>
       <table class="vs"><thead><tr><th scope="col"><span class="sr">השאלה</span></th><th scope="col">תלמוד בבלי, גיטין</th><th scope="col">איכה רבה</th></tr></thead>
       <tbody>${v.rows.map((r) => `<tr${r[3] ? ' class="key"' : ''}><th scope="row">${esc(r[0])}</th><td>${rich(r[1])}</td><td>${rich(r[2])}</td></tr>`).join('')}</tbody></table>
       <p class="insight"><mark>${rich(v.insight)}</mark></p>
@@ -335,16 +335,18 @@ function bindPlaces() {
   info();
 }
 const wishBtn = (x) => `<button class="press small" data-wish="${x.id}" aria-pressed="${wish(x)}">${wish(x) ? 'בתור' : 'לסמן'}</button>`;
+const heads = (L) => L.map((t) => `<th scope="col"><button class="press small">${t}</button></th>`).join('');
+function sortable(t) { $$('thead button', t).forEach((b, i, all) => b.addEventListener('click', () => { const B = $('tbody', t); [...B.rows].sort((a, c) => a.cells[i].textContent.localeCompare(c.cells[i].textContent, 'he')).forEach((x) => B.append(x)); all.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); })); }
 function mWhy() {
   const open = ITEMS.filter((x) => x.open), next = ITEMS.filter((x) => x.next);
   return `<h1>שישה סיפורים מוכרים, לא מדגם של עולם שלם</h1><p class="lead">${lines(WHY.lead)}</p><div class="golden"><section class="main">
-    <table class="who"><thead><tr><th scope="col">הסיפור</th><th scope="col">למה נבחר</th><th scope="col">המקום במפה</th></tr></thead><tbody>${open.map((x) => `<tr><th scope="row"><a href="${to('open', '', story(x.id))}">${esc(x.name)}</a></th><td>${esc(x.why)}</td><td>${TYPES[x.t].name}, ${QS[x.q].name}</td></tr>`).join('')}</tbody></table>
+    <table class="who sortable"><thead><tr>${heads(['הסיפור', 'למה נבחר', 'המקום במפה'])}</tr></thead><tbody>${open.map((x) => `<tr><th scope="row"><a href="${to('open', '', story(x.id))}">${esc(x.name)}</a></th><td>${esc(x.why)}</td><td>${TYPES[x.t].name}, ${QS[x.q].name}</td></tr>`).join('')}</tbody></table>
     <p class="insight small-i"><mark>${rich(WHY.note)}</mark></p>
     <h2>מה חסר: חמישה סיפורים שיפתחו סוגים ושאלות חדשים</h2>
-    <table class="who"><thead><tr><th scope="col">הסיפור</th><th scope="col">המתח</th><th scope="col">מה הוא פותח</th><th scope="col">הבא בתור</th></tr></thead><tbody>${next.map((x) => `<tr><th scope="row">${esc(x.name)}</th><td>${esc(x.tension)}</td><td>${TYPES[x.t].name}, ${QS[x.q].name}</td><td>${wishBtn(x)}</td></tr>`).join('')}</tbody></table></section>
+    <table class="who sortable"><thead><tr>${heads(['הסיפור', 'המתח', 'מה הוא פותח', 'הבא בתור'])}</tr></thead><tbody>${next.map((x) => `<tr><th scope="row">${esc(x.name)}</th><td>${esc(x.tension)}</td><td>${TYPES[x.t].name}, ${QS[x.q].name}</td><td>${wishBtn(x)}</td></tr>`).join('')}</tbody></table></section>
     <aside class="side"><h2>האם אפשר לסדר את סיפורי חז"ל?</h2><p>${lines(['**כן, ויש יותר מדרך אחת.**', 'לא מצאנו מיון אחד שכולם מסכימים עליו. מצאנו שתי דרכים.'])}</p><ul class="voices">${WHY.cards.map(voice).join('')}</ul><a class="btn primary" href="#/map">למפה</a></aside></div>`;
 }
-function bindWish() { $$('[data-wish]').forEach((b) => b.addEventListener('click', () => { const x = ITEMS.find((i) => i.id === b.dataset.wish); S.putNote(`next-${x.id}`, wish(x) ? '' : '1'); b.setAttribute('aria-pressed', String(wish(x))); b.textContent = wish(x) ? 'בתור' : 'לסמן'; })); }
+function bindWish() { $$('.sortable').forEach(sortable); $$('[data-wish]').forEach((b) => b.addEventListener('click', () => { const x = ITEMS.find((i) => i.id === b.dataset.wish); S.putNote(`next-${x.id}`, wish(x) ? '' : '1'); b.setAttribute('aria-pressed', String(wish(x))); b.textContent = wish(x) ? 'בתור' : 'לסמן'; })); }
 const COLS = [['הסיפור', (x) => x.name], ['הסוג', (x) => TYPES[x.t].name], ['השאלה', (x) => QS[x.q].name], ['המתח', (x) => x.tension], ['מי מכריע', (x) => x.who], ['איך זה נגמר', (x) => x.end]];
 function mTemplate() {
   return `<h1>שלוש שאלות, וכל סיפור מוצא את מקומו</h1><div class="golden"><section class="main"><h2>אותן שש משבצות, לכל סיפור</h2><p class="tiny">לחיצה על כותרת ממיינת.</p><div class="scrollx"><table class="who dna"><thead><tr>${COLS.map((c, i) => `<th scope="col"><button class="press small" data-s="${i}" aria-pressed="${sortBy === i}">${c[0]}</button></th>`).join('')}</tr></thead><tbody id="dna"></tbody></table></div></section>
@@ -361,13 +363,13 @@ function render() {
   const name = p === '' ? 'cover' : pages[p] && p !== 'cover' ? p : 'map', inside = IN_STORY.includes(name);
   if (inside) cur = ONLY_KAMTZA.includes(name) ? STORIES[0] : story(STORIES.some((x) => x.id === arg) ? arg : sid);
   document.body.dataset.page = name;
-  $('#tabs').innerHTML = TABS.filter(([k]) => (inside ? cur.extra || !['works', ...ONLY_KAMTZA].includes(k) : !IN_STORY.includes(k) || k === 'sources')).map(([k, t]) => [k, k === 'open' ? cur.name : t]).map(([k, t]) => `<a class="tab" href="${IN_STORY.includes(k) ? to(k) : `#/${k}`}"${k === name ? ' aria-current="page"' : ''} title="${t}">${icon(k)}<span>${t}</span></a>`).join('');
+  $('#tabs').innerHTML = TABS.map(([k, t]) => [k, k === 'open' ? cur.name : t]).map(([k, t]) => `<a class="tab" href="${IN_STORY.includes(k) ? to(k) : `#/${k}`}"${k === (ONLY_KAMTZA.includes(name) ? 'story' : name) ? ' aria-current="page"' : ''} title="${t}">${icon(k)}<span>${t}</span></a>`).join('');
   $('#tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   pages[name](arg);
   const foot = document.createElement('p'); foot.className = 'ver'; foot.textContent = `גרסה ${__SHA__}`; view.append(foot);
   $$('[data-note]').forEach((f) => f.addEventListener('input', () => S.putNote(f.dataset.note, f.value)));
   $$('textarea').forEach((f) => attachVoice(f));
-  document.title = `${name === 'cover' ? 'מי יכול היה לעצור?' : inside ? `${cur.name}, ${TABS.find((t) => t[0] === name)[1]}` : TABS.find((t) => t[0] === name)[1]} | חדר ההכרעה`;
+  document.title = `${name === 'cover' ? 'מי יכול היה לעצור?' : inside ? `${cur.name}, ${[...TABS, ...STORY_TABS].find((t) => t[0] === name)[1]}` : TABS.find((t) => t[0] === name)[1]} | חדר ההכרעה`;
 }
 window.addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
 S.setStatus((t) => { $('#saved').textContent = t; });
