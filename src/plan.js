@@ -12,7 +12,7 @@ export const KAMTZA = {
 };
 // at = התחנה המוארת, revealed = עד איזו תחנה נמתח המסלול
 export function plan(sc, { at = 0, revealed = 0, all = false } = {}) {
-  if (sc.draw) return sc.draw(all ? 6 : at + 1);
+  if (sc.draw) return sc.draw(all ? sc.n || 6 : sc.steps?.[at - 1] ?? at + 1);
   const done = all ? sc.seg.length : revealed, [x, y] = sc.start[done], role = !all && at ? sc.roles[at - 1] : undefined;
   return `<svg class="plan${all ? ' all' : ''}" viewBox="20 30 960 410" role="img" aria-label="${sc.aria}${all || !at ? '' : `. תחנה ${at}`}">${sc.bg}
   <g class="lbl">${sc.lbl.map(([a, b, t]) => `<text x="${a}" y="${b}">${t}</text>`).join('')}</g>
