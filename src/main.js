@@ -4,7 +4,7 @@ import { STORIES, story } from './stories/index.js';
 import { TYPES, QS, ITEMS, WHY, PLACE, FIRST, THEN } from './map.js';
 import { WORKS, KINDS, LEVELS, REFS } from './works.js';
 import * as S from './store.js';
-import { plan, legend } from './plan.js';
+import { plan, legend, KAMTZA } from './plan.js';
 import { attachVoice } from './voice.js';
 import { deepPages } from './deep.js';
 
@@ -47,7 +47,7 @@ function voice(v) {
 
 const pages = {
   cover() {
-    view.innerHTML = `<app-cover src="./cover.json"><div slot="art" class="art">${plan(STORIES[0].scene, { all: true })}</div></app-cover>`;
+    view.innerHTML = `<app-cover src="./cover.json"><div slot="art" class="art">${plan(KAMTZA, { all: true })}</div></app-cover>`;
   },
 
   map(tab) { mapPage(tab); },
@@ -77,8 +77,8 @@ const pages = {
 
   story(tab = 'background') {
     if (!STORY_TABS.slice(0, 3).some((t) => t[0] === tab)) tab = 'background';
-    view.innerHTML = `<div class="page storypage">${storyNav(tab)}${cur.deep ? deep[tab](cur) : { background: sBackground, full: sFull, meaning: sMeaning }[tab]()}</div>`;
-    if (tab === 'full') (cur.deep ? deep.bind(cur) : followStory());
+    view.innerHTML = `<div class="page storypage">${storyNav(tab)}${deep[tab](cur)}</div>`;
+    if (tab === 'full') deep.bind(cur);
   },
 
   hall(arg) {
@@ -179,44 +179,6 @@ const pages = {
 // תחילת הדף: סדר הלמידה הוא מכירים, קוראים, מבינים
 function axisSvg(A) { const X = (y) => 960 - ((y - A.from) / (A.to - A.from)) * 920; return `<svg class="axis" viewBox="0 0 1000 150" role="img" aria-label="ציר זמן: ${A.pts.map((y) => y.slice(1, 4).join(' ')).join(', ')}"><path class="ax" d="M20 62 H980"/>${A.pts.map((y) => `<g${y[4] ? ' class="ev"' : ''}><circle cx="${X(y[0])}" cy="62" r="9"/><text x="${X(y[0])}" y="34">${esc(y[1])}</text><text x="${X(y[0])}" y="100">${esc(y[2])}</text><text x="${X(y[0])}" y="126">${esc(y[3])}</text></g>`).join('')}</svg>`; }
 const deep = deepPages({ esc, rich, lines, srcLink, axisSvg, to, $, $$ });
-function sBackground() {
-  const B = cur.bg, A = B.axis;
-  return `<h1>${B.title}</h1><p class="lead">${lines(B.lead)}</p><div class="golden">
-    <section class="main"><h2>מי בסיפור, ומה כל אחד רוצה</h2>
-      <table class="who"><thead><tr><th scope="col">הדמות</th><th scope="col">מי זה</th><th scope="col">מה הוא רוצה</th></tr></thead><tbody>${B.people.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>
-      <h2>${A.title}</h2>
-      ${axisSvg(A)}
-    </section>
-    <aside class="side"><h2>חמש מילים שכדאי להכיר</h2><dl class="words">${B.words.map((w) => `<div><dt>${esc(w[0])}</dt><dd>${esc(w[1])}</dd></div>`).join('')}</dl>
-      <a class="btn primary" href="${to('story', 'full')}">לסיפור ולמקור</a>
-      <p class="tiny">${B.sources.map(srcLink).join('<br>')}</p></aside></div>`;
-}
-function sFull() {
-  return `<h1>הסיפור המלא, והמקור לצידו</h1><p class="lead">${lines(['בכל שורה: הסבר בעברית של היום, ולידו לשון התלמוד.', 'התוכנית מתקדמת יחד עם הקריאה.'])}</p><div class="golden">
-    <section class="main tale">${cur.parts.map((p, i) => `<article data-part="${i}"><h2>${esc(p.title)}</h2><p class="he">${lines(p.he)}</p><div><p class="src" lang="arc">${esc(p.src)}</p><p class="tiny">${esc(p.by)}</p></div></article>`).join('')}
-      <a class="btn primary" href="${to('story', 'meaning')}">למה סיפרו אותו</a></section>
-    <aside class="side follow"><div class="fig" id="map"></div><p class="now" id="now"></p>${legend(cur.scene)}
-      <p class="tiny">${lines(['**עובדה:** לשון התלמוד. **פרשנות:** הכותרות והחלוקה לחלקים.'])}<br>${srcLink(cur.extra ? ['ספריא, גיטין נ"ה ע"ב', 'https://www.sefaria.org/Gittin.55b'] : cur.sources[0])}</p></aside></div>`;
-}
-function followStory() {
-  let on = -1; const c = cur, last = c.parts.length - 1;
-  const show = (k) => { if (k === on) return; on = k; const st = c.stations.findLast((x) => x.part <= k); $('#map').innerHTML = plan(c.scene, { at: st?.part === k ? st.id : 0, revealed: st?.id || 0 }); $('#now').textContent = c.parts[k].name; $$('.tale article').forEach((x) => x.classList.toggle('on', +x.dataset.part === k)); };
-  const pick = () => {
-    if (!$('.tale')) { window.removeEventListener('scroll', pick); return; }
-    const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 8;
-    const line = innerHeight * 0.45; let k = 0;
-    $$('.tale article').forEach((x) => { if (x.getBoundingClientRect().top < line) k = +x.dataset.part; });
-    show(end ? last : scrollY < 10 ? 0 : k);
-  };
-  window.addEventListener('scroll', pick, { passive: true }); show(0);
-}
-function sMeaning() {
-  const M = cur.meaning;
-  return `<h1>${M.title}</h1><p class="lead">${lines(M.lead)}</p><div class="golden">
-    <section class="main"><table class="who"><thead><tr>${M.head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${M.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>
-      <p class="insight"><mark>${rich(M.ask)}</mark></p><a class="btn primary" href="${to('hall', 1)}">להיכנס לחדר</a></section>
-    <aside class="side"><h2>אגדה, ומה שמאחוריה</h2><ul class="voices">${M.cards.map(voice).join('')}</ul></aside></div>`;
-}
 
 const nn = (i) => String(i + 1).padStart(2, '0');
 function sheet(i) {

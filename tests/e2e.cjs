@@ -3,6 +3,8 @@ const { chromium } = require('playwright');
 const url = process.argv[2] || 'http://localhost:4173/'; const out = process.argv[3];
 const db = {}; let fail = 0;
 const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) fail++; };
+// כיתובים גלויים באנימציה: אסור שיחפפו זה את זה או ייצאו מהמסגרת
+const overlaps = (p) => p.evaluate(() => { const box = document.querySelector('.stage').getBoundingClientRect(), t = [...document.querySelectorAll('.stage text')].filter((x) => +getComputedStyle(x.closest('.ob')).opacity > 0.5).map((x) => [x.textContent, x.getBoundingClientRect()]), bad = []; t.forEach(([a, r], i) => { if (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1) bad.push(`נחתך: ${a}`); t.slice(i + 1).forEach(([b, q]) => { if (r.left < q.right - 2 && q.left < r.right - 2 && r.top < q.bottom - 4 && q.top < r.bottom - 4) bad.push(`${a}/${b}`); }); }); return bad; });
 (async () => {
   const b = await chromium.launch();
   const device = async (w, h) => {
@@ -33,27 +35,23 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) fail++; };
     if (!desk) await p.click('.shut'); await p.click('.chip[data-i=feast]'); await p.click('[data-learn=feast]'); ok(await p.locator('.chip.learned[data-i=feast]').count() === 1, 'סימון נלמד במפה'); await p.click('#own'); await p.fill('#mn', 'סיפור שלי'); await p.locator('#mn').blur(); ok(await p.locator('[data-add="5-5"]').textContent() === 'סיפור שלי', 'הוספת סיפור משלי'); await see('mapfill', false);
     await p.goto(url + '#/map/path'); await see('path', false); await p.click('.path [data-learn=hillel]'); ok((await p.locator('#phead h1').textContent()).includes('הבא: קמצא'), 'הצעד הבא מתקדם'); await p.click('.stages summary >> nth=5'); ok(await p.locator('.stages li').count() === 41, 'כל השאר בסדר הקריאה'); await see('path2', false);
     await p.goto(url + '#/map/why'); await see('why', false); await p.goto(url + '#/map/template'); await see('template', false); await p.click('[data-s="3"]');
-    { // תנורו של עכנאי: הפורמט החדש
-      await p.goto(url + '#/open/achnai'); await see('achnai-open'); await p.click('.side .btn.primary'); await p.waitForSelector('.kinmap'); await see('achnai-bg', false);
-      ok((await p.locator('.sec h2').allTextContents()).map((t) => t.slice(1, 7).split(':')[0]).join() === 'הזמן,הדמויו,המילים', 'עכנאי: זמן, דמויות, מילים'); await p.click('.endrow .btn.primary'); await p.waitForSelector('.stage');
-      ok(await p.locator('.pairs').count() === 6 && await p.evaluate(() => [...document.querySelectorAll('.pairs dl>div')].every((d) => d.children.length === 2 && d.children[1].textContent)), 'עכנאי: תרגום לכל משפט'); await see('achnai-full', false);
-      await p.click('#play'); await p.waitForTimeout(3500); ok(await p.getAttribute('.stage', 'data-k') === '2', 'האנימציה מתקדמת'); await p.click('#play'); await p.click('.act-b >> nth=5'); ok(await p.getAttribute('.stage', 'data-k') === '6' && await p.locator('#fwd').isDisabled(), 'מעבר לפי פסקה');
-      await p.click('.endrow .btn.primary'); await p.waitForSelector('.whys'); await see('achnai-meaning', false); ok(await p.locator('.fixes li').count() === 4, 'ארבע תשובות לשאלה'); await p.click('.endrow .btn.primary');
-      for (let n = 1; n <= 4; n++) { await p.waitForSelector(`.stepper [aria-current]:has-text("${n}")`); await see(`achnai-s${n}`, false); if (n < 4) await p.click('#next'); } await p.goto(url + '#/sources/achnai'); await see('achnai-sources', false);
-    }
-    for (const id of ['hillel', 'ugly', 'yohanan', 'honi']) {
-      await p.goto(`${url}#/open/${id}`); await see(`${id}-open`); ok(await p.locator('.tab').count() === 7, `${id}: סרגל קבוע`);
-      await p.click('.side .btn.primary'); await p.waitForSelector('.axis'); await see(`${id}-bg`, false); await p.click('.side .btn.primary'); await p.waitForSelector('.tale');
-      ok(await p.locator('.tale .src').count() === await p.locator('.tale article').count(), `${id}: מקור לכל חלק`); await see(`${id}-full`, false);
-      await p.click('.main .btn.primary'); await p.waitForSelector('.insight'); await see(`${id}-meaning`, false); await p.click('.main .btn.primary');
+    for (const [id, parts] of [['achnai', 6], ['hillel', 5], ['ugly', 6], ['yohanan', 7], ['honi', 6], ['kamtza', 7]]) { // פורמט אחד לכל הסיפורים
+      const at = (pg) => `${url}#/${pg}${id === 'kamtza' ? '' : `/${id}`}`;
+      await p.goto(at('open')); await p.waitForSelector('.side .btn.primary'); await see(`${id}-open`); ok(await p.locator('.tab').count() === 7, `${id}: סרגל קבוע`);
+      await p.click('.side .btn.primary'); await p.waitForSelector('.kinmap'); ok(p.url().includes('#/story/background'), `${id}: קודם הסיפור, לא ההתלבטות`); await see(`${id}-bg`, false);
+      ok((await p.locator('.sec h2').allTextContents()).map((t) => t.slice(1, 7).split(':')[0]).join() === 'הזמן,הדמויו,המילים', `${id}: זמן, דמויות, מילים`); await p.click('.endrow .btn.primary'); await p.waitForSelector('.stage');
+      ok(await p.locator('.pairs').count() === parts && await p.evaluate(() => [...document.querySelectorAll('.pairs dl>div')].every((d) => d.children.length === 2 && d.children[1].textContent)), `${id}: תרגום לכל משפט`); await see(`${id}-full`, false);
+      const n = await p.locator('.act-b').count(), before = await p.locator('.stage').innerHTML();
+      for (let k = 1; k <= n; k++) { await p.click(`.act-b >> nth=${k - 1}`); await p.waitForTimeout(out ? 1300 : 60); ok(await p.getAttribute('.stage', 'data-k') === String(k), `${id}: שלב ${k}`); if (id !== 'achnai') ok(!(await overlaps(p)).length, `${id} ${k}: כיתוב לא חופף ולא נחתך ${await overlaps(p)}`); if (out) await p.locator('#stage').screenshot({ path: `${out}/${w}-${id}-k${k}.png` }); }
+      ok(await p.locator('#fwd').isDisabled() && (id === 'achnai' || before !== await p.locator('.stage').innerHTML()), `${id}: האנימציה משתנה`);
+      if (id === 'achnai') { await p.click('.act-b >> nth=0'); await p.click('#play'); await p.waitForTimeout(3500); ok(await p.getAttribute('.stage', 'data-k') === '2', 'האנימציה מתקדמת לבד'); await p.click('#play'); }
+      await p.click('.endrow .btn.primary'); await p.waitForSelector('.whys'); await see(`${id}-meaning`, false); ok(await p.locator('.fixes li').count() === 4 && await p.locator('.fixes .best').count() === 1, `${id}: ארבע הצעות, אחת מומלצת`); await p.click('.endrow .btn.primary');
+      if (id === 'kamtza') continue;
       for (let n = 1; n <= 4; n++) { await p.waitForSelector(`.stepper [aria-current]:has-text("${n}")`); if (id === 'hillel') { await p.click('[data-c="1"]'); await p.click('#keep'); } await see(`${id}-s${n}`, false); if (n < 4) await p.click('#next'); }
-      await p.goto(`${url}#/sources/${id}`); await see(`${id}-sources`, false);
+      await p.goto(at('sources')); await see(`${id}-sources`, false);
     }
     await p.goto(url + '#/journal'); ok((await p.locator('.log li').count()) === 4, 'הלל ביומן'); await p.click('[data-del]');
-    await p.goto(url + '#/open'); await see('open'); await p.click('.btn.primary');
-    ok(p.url().endsWith('#/story/background'), 'הכפתור הראשון מוביל לסיפור, לא להתלבטות'); await see('background', false); await p.click('.side .btn.primary');
-    await p.waitForSelector('.tale'); ok(await p.locator('.tale article').count() === 7, 'הסיפור המלא: שבעה חלקים'); ok(await p.locator('.tale .src').count() === 7, 'ולכל חלק המקור'); await see('full', false); await p.click('.btn.primary');
-    await p.waitForSelector('.insight'); await see('meaning', false); await p.click('.main .btn.primary');
+    await p.goto(url + '#/hall/1');
     for (let n = 1; n <= 5; n++) {
       await p.waitForSelector(`.stepper [aria-current]:has-text("${n}")`);
       ok(await p.evaluate(() => ['.he', '.src'].every((q) => document.querySelector('.col ' + q).compareDocumentPosition(document.querySelector('.ask')) & 4)), `תחנה ${n}: הסיפור והמקור לפני השאלה`);
