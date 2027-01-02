@@ -33,7 +33,15 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) fail++; };
     if (!desk) await p.click('.shut'); await p.click('.chip[data-i=feast]'); await p.click('[data-learn=feast]'); ok(await p.locator('.chip.learned[data-i=feast]').count() === 1, 'סימון נלמד במפה'); await p.click('#own'); await p.fill('#mn', 'סיפור שלי'); await p.locator('#mn').blur(); ok(await p.locator('[data-add="5-5"]').textContent() === 'סיפור שלי', 'הוספת סיפור משלי'); await see('mapfill', false);
     await p.goto(url + '#/map/path'); await see('path', false); await p.click('.path [data-learn=hillel]'); ok((await p.locator('#phead h1').textContent()).includes('הבא: קמצא'), 'הצעד הבא מתקדם'); await p.click('.stages summary >> nth=5'); ok(await p.locator('.stages li').count() === 41, 'כל השאר בסדר הקריאה'); await see('path2', false);
     await p.goto(url + '#/map/why'); await see('why', false); await p.goto(url + '#/map/template'); await see('template', false); await p.click('[data-s="3"]');
-    for (const id of ['hillel', 'ugly', 'achnai', 'yohanan', 'honi']) {
+    { // תנורו של עכנאי: הפורמט החדש
+      await p.goto(url + '#/open/achnai'); await see('achnai-open'); await p.click('.side .btn.primary'); await p.waitForSelector('.kinmap'); await see('achnai-bg', false);
+      ok((await p.locator('.sec h2').allTextContents()).map((t) => t.slice(1, 7).split(':')[0]).join() === 'הזמן,הדמויו,המילים', 'עכנאי: זמן, דמויות, מילים'); await p.click('.endrow .btn.primary'); await p.waitForSelector('.stage');
+      ok(await p.locator('.pairs').count() === 6 && await p.evaluate(() => [...document.querySelectorAll('.pairs dl>div')].every((d) => d.children.length === 2 && d.children[1].textContent)), 'עכנאי: תרגום לכל משפט'); await see('achnai-full', false);
+      await p.click('#play'); await p.waitForTimeout(3500); ok(await p.getAttribute('.stage', 'data-k') === '2', 'האנימציה מתקדמת'); await p.click('#play'); await p.click('.act-b >> nth=5'); ok(await p.getAttribute('.stage', 'data-k') === '6' && await p.locator('#fwd').isDisabled(), 'מעבר לפי פסקה');
+      await p.click('.endrow .btn.primary'); await p.waitForSelector('.whys'); await see('achnai-meaning', false); ok(await p.locator('.fixes li').count() === 4, 'ארבע תשובות לשאלה'); await p.click('.endrow .btn.primary');
+      for (let n = 1; n <= 4; n++) { await p.waitForSelector(`.stepper [aria-current]:has-text("${n}")`); await see(`achnai-s${n}`, false); if (n < 4) await p.click('#next'); } await p.goto(url + '#/sources/achnai'); await see('achnai-sources', false);
+    }
+    for (const id of ['hillel', 'ugly', 'yohanan', 'honi']) {
       await p.goto(`${url}#/open/${id}`); await see(`${id}-open`); ok(await p.locator('.tab').count() === 7, `${id}: סרגל קבוע`);
       await p.click('.side .btn.primary'); await p.waitForSelector('.axis'); await see(`${id}-bg`, false); await p.click('.side .btn.primary'); await p.waitForSelector('.tale');
       ok(await p.locator('.tale .src').count() === await p.locator('.tale article').count(), `${id}: מקור לכל חלק`); await see(`${id}-full`, false);

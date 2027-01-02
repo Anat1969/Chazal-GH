@@ -6,6 +6,7 @@ import { WORKS, KINDS, LEVELS, REFS } from './works.js';
 import * as S from './store.js';
 import { plan, legend } from './plan.js';
 import { attachVoice } from './voice.js';
+import { deepPages } from './deep.js';
 
 const $ = (q, r = document) => r.querySelector(q);
 const $$ = (q, r = document) => [...r.querySelectorAll(q)];
@@ -76,8 +77,8 @@ const pages = {
 
   story(tab = 'background') {
     if (!STORY_TABS.slice(0, 3).some((t) => t[0] === tab)) tab = 'background';
-    view.innerHTML = `<div class="page storypage">${storyNav(tab)}${{ background: sBackground, full: sFull, meaning: sMeaning }[tab]()}</div>`;
-    if (tab === 'full') followStory();
+    view.innerHTML = `<div class="page storypage">${storyNav(tab)}${cur.deep ? deep[tab](cur) : { background: sBackground, full: sFull, meaning: sMeaning }[tab]()}</div>`;
+    if (tab === 'full') (cur.deep ? deep.bind(cur) : followStory());
   },
 
   hall(arg) {
@@ -176,13 +177,15 @@ const pages = {
 };
 
 // תחילת הדף: סדר הלמידה הוא מכירים, קוראים, מבינים
+function axisSvg(A) { const X = (y) => 960 - ((y - A.from) / (A.to - A.from)) * 920; return `<svg class="axis" viewBox="0 0 1000 150" role="img" aria-label="ציר זמן: ${A.pts.map((y) => y.slice(1, 4).join(' ')).join(', ')}"><path class="ax" d="M20 62 H980"/>${A.pts.map((y) => `<g${y[4] ? ' class="ev"' : ''}><circle cx="${X(y[0])}" cy="62" r="9"/><text x="${X(y[0])}" y="34">${esc(y[1])}</text><text x="${X(y[0])}" y="100">${esc(y[2])}</text><text x="${X(y[0])}" y="126">${esc(y[3])}</text></g>`).join('')}</svg>`; }
+const deep = deepPages({ esc, rich, lines, srcLink, axisSvg, to, $, $$ });
 function sBackground() {
-  const B = cur.bg, A = B.axis, X = (y) => 960 - ((y - A.from) / (A.to - A.from)) * 920;
+  const B = cur.bg, A = B.axis;
   return `<h1>${B.title}</h1><p class="lead">${lines(B.lead)}</p><div class="golden">
     <section class="main"><h2>מי בסיפור, ומה כל אחד רוצה</h2>
       <table class="who"><thead><tr><th scope="col">הדמות</th><th scope="col">מי זה</th><th scope="col">מה הוא רוצה</th></tr></thead><tbody>${B.people.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>
       <h2>${A.title}</h2>
-      <svg class="axis" viewBox="0 0 1000 150" role="img" aria-label="ציר זמן: ${A.pts.map((y) => y.slice(1, 4).join(' ')).join(', ')}"><path class="ax" d="M20 62 H980"/>${A.pts.map((y) => `<g${y[4] ? ' class="ev"' : ''}><circle cx="${X(y[0])}" cy="62" r="9"/><text x="${X(y[0])}" y="34">${esc(y[1])}</text><text x="${X(y[0])}" y="100">${esc(y[2])}</text><text x="${X(y[0])}" y="126">${esc(y[3])}</text></g>`).join('')}</svg>
+      ${axisSvg(A)}
     </section>
     <aside class="side"><h2>חמש מילים שכדאי להכיר</h2><dl class="words">${B.words.map((w) => `<div><dt>${esc(w[0])}</dt><dd>${esc(w[1])}</dd></div>`).join('')}</dl>
       <a class="btn primary" href="${to('story', 'full')}">לסיפור ולמקור</a>
